@@ -187,7 +187,7 @@ export const STRINGS = {
   "practice.groupHint.technique": { en: "Move your fingers evenly and with control.", es: "Mueva los dedos con control y de forma pareja." },
   "practice.groupHint.harmony": { en: "Play chords and see how they connect.", es: "Toque acordes y vea cómo se enlazan." },
   "practice.groupHint.ear": { en: "Hear it, then name it or play it back.", es: "Escuche, y luego nómbrelo o tóquelo." },
-  "practice.groupHint.routine": { en: "Four short blocks, about ten minutes.", es: "Cuatro bloques cortos, unos diez minutos." },
+  "practice.groupHint.routine": { en: "Five short blocks, about ten minutes.", es: "Cinco bloques cortos, unos diez minutos." },
   "practice.card.show": { en: "How this exercise works", es: "Cómo funciona este ejercicio" },
   "practice.card.goal": { en: "Goal", es: "Objetivo" },
   "practice.card.why": { en: "Why it matters", es: "Por qué importa" },
@@ -331,10 +331,10 @@ export const STRINGS = {
 
   // the routine
   "ex.routine.title": { en: "10-minute routine", es: "Rutina de 10 minutos" },
-  "ex.routine.goal": { en: "Practice four short things in a row: a warm-up, a scale, chords and an ear drill.", es: "Practicar cuatro cosas cortas seguidas: un calentamiento, una escala, acordes y un ejercicio de oído." },
+  "ex.routine.goal": { en: "Practice five short things in a row: a warm-up, a scale, hand independence, chords and an ear drill.", es: "Practicar cinco cosas cortas seguidas: un calentamiento, una escala, independencia de manos, acordes y un ejercicio de oído." },
   "ex.routine.why": { en: "A little every day beats one long session a week. The routine picks the keys for you, so each day is a little different.", es: "Un poco cada día rinde más que una sesión larga por semana. La rutina elige las tonalidades por usted, y cada día es un poco distinto." },
   "ex.routine.how": { en: "Press Start and follow the blocks in order. You can skip a block. At the end you see what you practiced and how many days in a row.", es: "Pulse Empezar y siga los bloques en orden. Puede omitir un bloque. Al final verá lo que practicó y cuántos días seguidos." },
-  "ex.routine.good": { en: "You finish the four blocks calmly, with clean runs, and the day counts toward your streak.", es: "Termina los cuatro bloques con calma, con ejecuciones limpias, y el día cuenta para su racha." },
+  "ex.routine.good": { en: "You finish the five blocks calmly, with clean runs, and the day counts toward your streak.", es: "Termina los cinco bloques con calma, con ejecuciones limpias, y el día cuenta para su racha." },
 
   // interval and chord names, with one plain line each
   "interval.m2": { en: "Minor second", es: "Segunda menor" },
@@ -465,6 +465,7 @@ export const STRINGS = {
   "routine.today": { en: "Today", es: "Hoy" },
   "routine.block.warmup": { en: "Warm-up", es: "Calentamiento" },
   "routine.block.scale": { en: "Scale", es: "Escala" },
+  "routine.block.hands": { en: "Hands", es: "Manos" },
   "routine.block.chords": { en: "Chords", es: "Acordes" },
   "routine.block.ear": { en: "Ear", es: "Oído" },
   "routine.minutes_one": { en: "{count} minute", es: "{count} minuto" },

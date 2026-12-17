@@ -11,15 +11,15 @@ const keysOf = (r) => Object.fromEntries(r.blocks.map((b) => [b.id, b.key]));
 const finished = (routine) => routine.blocks.map(({ id, key }) => ({ id, key, status: "done" }));
 const dayAfter = (iso) => new Date(Date.parse(`${iso}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
 
-test("the first day: a C five-finger warm-up, a C major scale, a chord drill in C, an ear drill, about ten minutes", () => {
+test("the first day: a C five-finger warm-up, a C major scale, hand independence level 1 in C, a chord drill in C, an ear drill, about ten minutes", () => {
   const r = buildRoutine(emptyPracticeProgress(), "2026-10-10");
-  assert.deepEqual(r.blocks.map((b) => b.id), ["warmup", "scale", "chords", "ear"]);
+  assert.deepEqual(r.blocks.map((b) => b.id), ["warmup", "scale", "hands", "chords", "ear"]);
   assert.deepEqual(r.blocks.map((b) => b.exercise).slice(0, 2), ["five-finger", "scale-major"]);
-  assert.deepEqual(keysOf(r), { warmup: "C", scale: "C", chords: "C", ear: null });
+  assert.deepEqual(keysOf(r), { warmup: "C", scale: "C", hands: "C", chords: "C", ear: null });
   assert.equal(r.minutes, 10);
   assert.ok(r.minutes >= 9 && r.minutes <= 11);
   assert.equal(r.blocks.reduce((s, b) => s + b.minutes, 0), r.minutes);
-  assert.deepEqual(BLOCKS.map((b) => b.minutes), [2, 3, 3, 2]);
+  assert.deepEqual(BLOCKS.map((b) => b.minutes), [2, 2, 2, 2, 2]);
 });
 
 test("the same progress and the same day give an identical routine, and it does not change the progress", () => {
@@ -37,8 +37,8 @@ test("the next day after a finished routine: the scale key is G and the warm-up 
   assert.equal(day2.blocks[1].key, "G");
   assert.notEqual(day2.blocks[0].key, day1.blocks[0].key);
   assert.equal(day2.blocks[0].key, "G", "the circle of fifths after C");
-  assert.notEqual(day2.blocks[2].exercise, day1.blocks[2].exercise, "a different chord drill");
-  assert.notEqual(day2.blocks[3].exercise, day1.blocks[3].exercise, "the other ear drill");
+  assert.notEqual(day2.blocks[3].exercise, day1.blocks[3].exercise, "a different chord drill");
+  assert.notEqual(day2.blocks[4].exercise, day1.blocks[4].exercise, "the other ear drill");
 });
 
 test("the scale goes through the order of introduction one key per recorded day, then back to the key practiced longest ago", () => {
@@ -91,8 +91,8 @@ test("every day of a year gives a valid routine: real keys, exercises that exist
     const r = buildRoutine(p, day);
     for (const b of r.blocks.slice(0, 3)) assert.ok(TONICS.includes(b.key), `${day} ${b.id} ${b.key}`);
     for (const b of r.blocks.slice(0, 3)) assert.ok(generateExercise(b.exercise, b.options), `${day} ${b.exercise} in ${b.key} generates`);
-    chords.add(r.blocks[2].exercise);
-    ears.add(r.blocks[3].exercise);
+    chords.add(r.blocks[3].exercise);
+    ears.add(r.blocks[4].exercise);
     assert.equal(r.minutes, 10);
     if (i % 3 === 0) p = recordRoutine(p, { date: day, blocks: finished(r) });
     day = dayAfter(day);
@@ -110,39 +110,40 @@ test("a date that is not a day gives no routine", () => {
 
 test("the session starts with every block pending and the first one current", () => {
   const s = startRoutine(buildRoutine(emptyPracticeProgress(), "2026-10-10"));
-  assert.deepEqual(s.blocks.map((b) => b.status), ["pending", "pending", "pending", "pending"]);
+  assert.deepEqual(s.blocks.map((b) => b.status), ["pending", "pending", "pending", "pending", "pending"]);
   assert.deepEqual([s.current, s.ended], [0, false]);
 });
 
 test("finishing blocks moves to the next one; finishing the last ends the routine with everything done", () => {
   let s = startRoutine(buildRoutine(emptyPracticeProgress(), "2026-10-10"));
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 4; i += 1) {
     s = routineReducer(s, { type: "DONE_BLOCK" });
     assert.equal(s.ended, false);
     assert.equal(s.current, i + 1);
   }
   s = routineReducer(s, { type: "DONE_BLOCK" });
   assert.equal(s.ended, true);
-  assert.deepEqual(summaryOfRoutine(s).blocks.map((b) => b.status), ["done", "done", "done", "done"]);
+  assert.deepEqual(summaryOfRoutine(s).blocks.map((b) => b.status), ["done", "done", "done", "done", "done"]);
 });
 
-test("skipping the ear drill after three done blocks ends the routine and the day is recorded", () => {
+test("skipping the ear drill after four done blocks ends the routine and the day is recorded", () => {
   let s = startRoutine(buildRoutine(emptyPracticeProgress(), "2026-10-10"));
-  for (const type of ["DONE_BLOCK", "DONE_BLOCK", "DONE_BLOCK", "SKIP_BLOCK"]) s = routineReducer(s, { type });
+  for (const type of ["DONE_BLOCK", "DONE_BLOCK", "DONE_BLOCK", "DONE_BLOCK", "SKIP_BLOCK"]) s = routineReducer(s, { type });
   assert.equal(s.ended, true);
   const sum = summaryOfRoutine(s);
-  assert.deepEqual(sum.blocks.map((b) => b.status), ["done", "done", "done", "skipped"]);
+  assert.deepEqual(sum.blocks.map((b) => b.status), ["done", "done", "done", "done", "skipped"]);
   assert.equal(sum.counts, true);
   const p = recordRoutine(emptyPracticeProgress(), { date: "2026-10-10", blocks: sum.blocks });
   assert.equal(p.routine.dayStreak, 1);
 });
 
-test("skipping all four blocks records nothing: the summary says four skipped and the day streak is unchanged", () => {
+test("skipping all five blocks records nothing: the summary says five skipped and the day streak is unchanged", () => {
   const before = recordRoutine(emptyPracticeProgress(), { date: "2026-10-09", blocks: [{ id: "warmup", key: "C", status: "done" }] });
   let s = startRoutine(buildRoutine(before, "2026-10-10"));
-  for (let i = 0; i < 4; i += 1) s = routineReducer(s, { type: "SKIP_BLOCK" });
+  for (let i = 0; i < 5; i += 1) s = routineReducer(s, { type: "SKIP_BLOCK" });
+  assert.equal(s.ended, true, "the routine ends after the last block is skipped");
   const sum = summaryOfRoutine(s);
-  assert.equal(sum.skipped, 4);
+  assert.equal(sum.skipped, 5);
   assert.equal(sum.counts, false);
   const after = recordRoutine(before, { date: "2026-10-10", blocks: sum.blocks });
   assert.equal(after, before, "the same progress comes back");
@@ -153,12 +154,12 @@ test("END skips whatever is still pending and keeps what was done; nothing chang
   let s = startRoutine(buildRoutine(emptyPracticeProgress(), "2026-10-10"));
   s = routineReducer(s, { type: "DONE_BLOCK" });
   s = routineReducer(s, { type: "END" });
-  assert.deepEqual(summaryOfRoutine(s).blocks.map((b) => b.status), ["done", "skipped", "skipped", "skipped"]);
+  assert.deepEqual(summaryOfRoutine(s).blocks.map((b) => b.status), ["done", "skipped", "skipped", "skipped", "skipped"]);
   assert.equal(routineReducer(s, { type: "DONE_BLOCK" }), s);
   assert.equal(routineReducer(startRoutine(buildRoutine(emptyPracticeProgress(), "2026-10-10")), { type: "NOPE" }).current, 0);
 });
 
-test("finish end to end: four done blocks give 1 day in a row, and the next day 2 days in a row, in both languages", () => {
+test("finish end to end: five done blocks give 1 day in a row, and the next day 2 days in a row, in both languages", () => {
   const en = createI18n({ table: STRINGS, navigatorLanguage: "en", warn: () => assert.fail("missing") });
   const es = createI18n({ table: STRINGS, navigatorLanguage: "es", warn: () => assert.fail("missing") });
   let p = emptyPracticeProgress();
@@ -173,4 +174,17 @@ test("finish end to end: four done blocks give 1 day in a row, and the next day 
 test("counter-proof: a routine for a learner who skipped everything yesterday is the same as for a new one", () => {
   const skipped = recordRoutine(emptyPracticeProgress(), { date: "2026-10-10", blocks: buildRoutine(emptyPracticeProgress(), "2026-10-10").blocks.map((b) => ({ id: b.id, key: b.key, status: "skipped" })) });
   assert.deepEqual(buildRoutine(skipped, "2026-10-11").blocks.map((b) => b.key), buildRoutine(emptyPracticeProgress(), "2026-10-11").blocks.map((b) => b.key));
+});
+
+test("the hands block is the highest open level, in the day's scale key, and its first choice alternates by day", () => {
+  let p = emptyPracticeProgress();
+  const day1 = buildRoutine(p, "2026-10-10").blocks[2];
+  assert.deepEqual([day1.exercise, day1.key, day1.minutes], ["hands-hold", "C", 2]);
+  const day2 = buildRoutine(p, "2026-10-11").blocks[2];
+  assert.notEqual(day1.options.lead, day2.options.lead, "left holds one day, right holds the next");
+  assert.ok(generateExercise(day1.exercise, day1.options), "the block can be generated");
+  for (let i = 0; i < 3; i += 1) p = recordRun(p, { exerciseId: "hands-hold", key: "C", bpm: 50, clean: true, date: "2026-10-10" });
+  const opened = buildRoutine(p, "2026-10-11").blocks[2];
+  assert.equal(opened.exercise, "hands-motion", "level 2 is open, so the routine moves to it");
+  assert.ok(["contrary", "parallel"].includes(opened.options.motion));
 });

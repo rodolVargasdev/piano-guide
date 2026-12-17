@@ -1,17 +1,27 @@
 // The 10-minute routine: what to practice today, built from the learner's progress, and the session that walks through
-// its four blocks (a warm-up, a scale, a chord drill, an ear drill). `buildRoutine(progress, isoDate)` is a pure function
+// its five blocks (a warm-up, a scale, a hand-independence level, a chord drill, an ear drill). `buildRoutine(progress, isoDate)` is a pure function
 // of its two arguments: the same progress and the same day always give the same routine, and the keys move on after a
 // day that was recorded. `routineReducer` tracks which block is current and how each one ended. No DOM, no storage.
 import { daysBetween } from "./progress.js";
 import { introOrder, circleOfFifths } from "../theory/keys.js";
+import { HAND_LEVELS, levelOpen } from "./hands.js";
 
-/** The four blocks in order, with the exercise each one runs and its minutes (they add up to ten). */
+/** The five blocks in order, with their minutes (they add up to ten). */
 export const BLOCKS = Object.freeze([
   { id: "warmup", minutes: 2 },
-  { id: "scale", minutes: 3 },
-  { id: "chords", minutes: 3 },
+  { id: "scale", minutes: 2 },
+  { id: "hands", minutes: 2 },
+  { id: "chords", minutes: 2 },
   { id: "ear", minutes: 2 },
 ]);
+
+// The hands block: the highest level the learner has opened, in the key of the day. Its first choice (which hand holds,
+// contrary or parallel motion, which hand plays the eighths, Alberti or held chords) alternates by the parity of the day.
+function handsBlock(progress, key, day, minutes) {
+  const level = [...HAND_LEVELS].reverse().find((l) => levelOpen(progress, l.id));
+  const [name, values] = Object.entries(level.choices)[0];
+  return { id: "hands", exercise: level.id, key, minutes, options: { key, [name]: values[((day % 2) + 2) % 2] } };
+}
 
 // The chord block rotates over three drills so every day brings a different one: triads and inversions, the cadence,
 // and the progression that so many songs use. The ear block alternates intervals and chords by the parity of the day.
@@ -43,6 +53,7 @@ function scaleKey(progress) {
  * date that is not YYYY-MM-DD. `key` is a major tonic, or null for the ear drill.
  *   warm-up: the five-finger pattern in the key after the last warm-up on the circle of fifths (C the first time);
  *   scale:   the major scale in the key practiced least recently or never, in the order of introduction;
+ *   hands:   the highest open hand-independence level in that same key, its first choice alternating by day;
  *   chords:  triads, the cadence or the I-V-vi-IV progression in that same key, a different one each day;
  *   ear:     intervals or chords, alternating by the parity of the day.
  * The result depends only on `progress` and `isoDate`.
@@ -56,6 +67,7 @@ export function buildRoutine(progress, isoDate) {
   const blocks = [
     { id: "warmup", exercise: "five-finger", key: warm, minutes: by.warmup, options: { key: warm, hand: "R", quality: "major", direction: "updown" } },
     { id: "scale", exercise: "scale-major", key, minutes: by.scale, options: { key, hand: "R", octaves: 1, direction: "up" } },
+    handsBlock(progress, key, day, by.hands),
     { id: "chords", exercise: CHORD_DRILLS[((day % 3) + 3) % 3], key, minutes: by.chords, options: { key } },
     { id: "ear", exercise: EAR_DRILLS[((day % 2) + 2) % 2], key: null, minutes: by.ear, options: {} },
   ];
