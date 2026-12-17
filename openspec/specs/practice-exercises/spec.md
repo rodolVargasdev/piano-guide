@@ -8,7 +8,7 @@ A section (`#/practice`) of repeatable drills for harmony and technique, generat
 
 ### Requirement: Exercise catalog
 
-The section MUST list these exercises, grouped and labelled by what they do: five-finger patterns; major scales (one and two octaves; right hand, left hand, then together); triads and inversions; arpeggios; cadences (I-IV-V-I) and progressions (I-vi-IV-V, I-V-vi-IV); interval ear drill; chord ear drill; and the 10-minute routine. Each MUST be reachable at `#/practice/<exercise-id>`. Exercise content MUST be generated, not stored as files. Scales MUST be suggested in the order C, G, D, F, then the rest, without locking the others.
+The section MUST list these exercises, grouped and labelled by what they do: five-finger patterns; major scales (one and two octaves; right hand, left hand, then together); triads and inversions; arpeggios; the four hand-independence levels; cadences (I-IV-V-I) and progressions (I-vi-IV-V, I-V-vi-IV); interval ear drill; chord ear drill; and the 10-minute routine. Each MUST be reachable at `#/practice/<exercise-id>`. Exercise content MUST be generated, not stored as files. Scales MUST be suggested in the order C, G, D, F, then the rest, without locking the others.
 
 #### Scenario: A learner opens the section
 
@@ -52,7 +52,7 @@ Every exercise MUST have a bilingual doc card with: goal, why it matters, how to
 
 ### Requirement: Running an exercise
 
-An exercise run MUST show the notes to play as steps on the learn-keyboard with finger numbers and the same waiting and feedback rules as learn-mode (right key advances, wrong key shows "Try again", keys of the step accumulate in any order). A run is clean when it finishes without any wrong key. After a run the learner MUST be offered "Again" and "Next key". Stages for scales and arpeggios: right hand, left hand, then hands together (a hands-together step expects the keys of both hands). Timing is not graded; the metronome and tempo are for pacing.
+An exercise run MUST show the notes to play as steps on the learn-keyboard with finger numbers and the same waiting and feedback rules as learn-mode (right key advances, wrong key shows "Try again", keys of the step accumulate in any order). A run is clean when it finishes without any wrong key. After a run the learner MUST be offered "Again" and "Next key". Stages for scales and arpeggios: right hand, left hand, then hands together (a hands-together step expects the keys of both hands). Timing is not graded; the metronome and tempo are for pacing. A step MAY name keys struck earlier that must stay down while it is played (a held key): letting one go during that step, or before it begins, makes the run not clean and says "Keep holding the shaded key", the step waits until the key is down again, and pressing it again is not a wrong key. A held key stays shaded with its finger.
 
 #### Scenario: Play a C major scale with the fingering shown
 
@@ -194,13 +194,13 @@ The system MUST save in `localStorage`, per exercise and key: the clean streak (
 
 ### Requirement: The 10-minute routine
 
-The routine generator MUST build a session from, in order: a warm-up five-finger pattern, one major scale, one chord or cadence drill, and one ear drill, with suggested minutes per block adding up to between 9 and 11 minutes. It MUST choose the keys from the learner's progress: the scale key is the key practiced least recently or never, preferring the introduction order C, G, D, F then the rest; the warm-up key follows the circle of fifths from the last warm-up; the result MUST be deterministic for the same progress and date and MUST differ on consecutive days when the learner practiced. The learner MUST be able to skip a block, MUST see which block is current, and MUST see a summary at the end listing each block as done or skipped and "N days in a row" ("N días seguidos"). Reaching the end records the day when at least one block was done; a routine where every block was skipped records nothing and leaves the day streak unchanged.
+The routine generator MUST build a session from, in order: a warm-up five-finger pattern, one major scale, one hand-independence level (the highest open level, in the key of the scale, its first choice alternating by day), one chord or cadence drill, and one ear drill, with suggested minutes per block adding up to between 9 and 11 minutes. It MUST choose the keys from the learner's progress: the scale key is the key practiced least recently or never, preferring the introduction order C, G, D, F then the rest; the warm-up key follows the circle of fifths from the last warm-up; the result MUST be deterministic for the same progress and date and MUST differ on consecutive days when the learner practiced. The learner MUST be able to skip a block, MUST see which block is current, and MUST see a summary at the end listing each block as done or skipped and "N days in a row" ("N días seguidos"). Reaching the end records the day when at least one block was done; a routine where every block was skipped records nothing and leaves the day streak unchanged.
 
 #### Scenario: First day
 
 - GIVEN a learner with no progress
 - WHEN they start the routine
-- THEN it builds a C five-finger warm-up, a C major scale, a chord or cadence drill and an ear drill, summing to about 10 minutes
+- THEN it builds a C five-finger warm-up, a C major scale, hand independence level 1 in C, a chord or cadence drill and an ear drill, summing to about 10 minutes
 
 #### Scenario: Next day rotates the keys
 
@@ -223,13 +223,13 @@ The routine generator MUST build a session from, in order: a warm-up five-finger
 
 #### Scenario: Everything skipped
 
-- GIVEN the learner skips all four blocks
+- GIVEN the learner skips all five blocks
 - WHEN the routine ends
-- THEN the summary shows four skipped blocks, the day is not recorded and the day streak is unchanged
+- THEN the summary shows five skipped blocks, the day is not recorded and the day streak is unchanged
 
 #### Scenario: Finish end to end
 
-- GIVEN a learner finishes all four blocks
+- GIVEN a learner finishes all five blocks
 - WHEN the last block ends
 - THEN a summary shows what was practiced and "1 day in a row", and the day is recorded
 
@@ -238,6 +238,34 @@ The routine generator MUST build a session from, in order: a warm-up five-finger
 - GIVEN the learner finished yesterday
 - WHEN they open Practice exercises today
 - THEN yesterday's streak and best tempos are visible
+
+### Requirement: Hand independence
+
+The group MUST hold four levels in which the hands do different things, generated from music theory: 1, one hand holds the tonic (whole or half notes) while the other plays the five-finger pattern in quarters, and then the other way round; 2, both hands in contrary or parallel motion, over five notes or a one-octave major scale; 3, one hand plays quarters and holds each through the next eighth while the other plays eighths, with the count shown ("1 and 2 and"); 4, a quarter-note melody in the right hand over an Alberti bass or held chords in the left, I, IV, V, I. Each level MUST open on three tabs: a short lesson (two concepts in both languages, the level written as a score with note names, its first keys on the keyboard with fingers, and the doc card), a check of two or three questions answered on the piano (any octave) or by an option, with the ear-drill rules (Try again, the answer shown on the second wrong try), and the practice run. Level 1 MUST always be open; level N MUST open after 3 clean runs of level N-1 with a best clean tempo of 50 or more, read from the saved progress. The best check score MUST be saved with the progress.
+
+#### Scenario: A new learner opens level 1
+
+- GIVEN no saved progress
+- WHEN the learner opens level 1
+- THEN the lesson shows the two clefs and the whole, half and quarter notes, the score of the level and its first keys C3 and C4 with fingers 5 and 1
+
+#### Scenario: Letting go of the held key
+
+- GIVEN level 1 in C, the left hand holding C3 while the right plays D4
+- WHEN the learner lifts C3
+- THEN "Try again" and "Keep holding the shaded key" show, C3 stays shaded and the run will be recorded as not clean
+
+#### Scenario: A question shows a note without its name
+
+- GIVEN the check of level 1 asks for the note on the second line of the treble clef
+- WHEN the staff is drawn
+- THEN the note has no name on it, and playing any G answers it
+
+#### Scenario: Level 2 opens with clean practice
+
+- GIVEN two clean runs of level 1 at 50 BPM
+- WHEN a third clean run at 40 BPM is recorded
+- THEN level 2 opens, and before that it said "Opens after 3 clean runs of level 1 at 50 BPM or faster."
 
 ### Requirement: Language and state during an exercise
 
