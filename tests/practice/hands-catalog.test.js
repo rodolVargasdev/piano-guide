@@ -102,6 +102,8 @@ test("every level offers its own choices with labels in both languages", () => {
   }
   const es = choiceModel(initSession({ exerciseId: "hands-motion", options: { key: "C" } }), { i18n: i18nIn("es") });
   assert.deepEqual(es[0].values.map((v) => v.label), ["Contrario", "Paralelo"]);
+  const hold = choiceModel(initSession({ exerciseId: "hands-hold", options: { key: "C" } }), { i18n: i18nIn("es") });
+  assert.deepEqual(hold[0].values.map((v) => v.label), ["Izquierda sostiene, derecha se mueve", "Derecha sostiene, izquierda se mueve"]);
 });
 
 test("the other exercises keep their place in the list", () => {

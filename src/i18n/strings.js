@@ -348,7 +348,11 @@ export const STRINGS = {
   "practice.direction.updown": { en: "Up and back", es: "Subir y bajar" },
   // practice: tempo, keys, the circle of fifths, progress and reset
   "practice.choice.lead": { en: "Moving hand", es: "Mano que se mueve" },
+  "practice.lead.R": { en: "Left holds, right moves", es: "Izquierda sostiene, derecha se mueve" },
+  "practice.lead.L": { en: "Right holds, left moves", es: "Derecha sostiene, izquierda se mueve" },
   "practice.choice.eighths": { en: "Eighths in", es: "Corcheas en" },
+  "practice.eighths.R": { en: "Eighths in the right", es: "Corcheas en la derecha" },
+  "practice.eighths.L": { en: "Eighths in the left", es: "Corcheas en la izquierda" },
   "practice.choice.figure": { en: "Held note", es: "Nota sostenida" },
   "practice.figure.whole": { en: "Whole notes", es: "Redondas" },
   "practice.figure.half": { en: "Half notes", es: "Blancas" },
