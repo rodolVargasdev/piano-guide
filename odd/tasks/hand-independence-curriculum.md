@@ -36,10 +36,10 @@ Branch: feature-branch-chain `feat/hand-independence-pr1-runner` (PR #129, base 
 | T4 | S2-S6, S8, S10 | Lesson and check models, score excerpt, best check score in progress | inline | done | 8103081 |
 | T5 | S6, S9, S12 | Level page: Lesson, Check, Practice tabs | inline | done | a882be2 |
 | T6 | S11 | Routine hands block, five blocks of 2 minutes | inline | done | 354b19d |
-| T8 | S15-S18 | Map the pauses of the Learn reducer and the exercise page; write the session design | inline | pending | |
-| T9 | S15-S17 | Session reducer (pure): instruction, repetitions counted on the piano, auto-advance, no stop on mistakes | inline | pending | |
-| T10 | S15, S18 | Session over Learn songs (stages without buttons) | inline | pending | |
-| T11 | S15, S18 | Session over the hand-independence levels and the routine | inline | pending | |
+| T8 | S15-S18 | Map the pauses of the Learn reducer and the exercise page; write the session design | inline | done | L8, L11 |
+| T9 | S15-S17 | Session reducer (pure): instruction, repetitions counted on the piano, auto-advance, no stop on mistakes | inline | done | coach core commit |
+| T10 | S15, S18, S20 | Session screen `#/session`: routine then song, voice, rings, rail, entry buttons | inline | done | 231b739 |
+| T11 | S15, S18 | Hand-independence levels inside the session (through the routine hands block) | inline | done | 231b739 |
 | T7 | S14 | README, openspec spec, usability guide, this record; Docker build from a clean clone | inline | done | see L6 |
 
 ## Log
@@ -56,3 +56,4 @@ Branch: feature-branch-chain `feat/hand-independence-pr1-runner` (PR #129, base 
 - L10 (2026-12-17, user answer): "3 limpias seguidas (Recomendado)": a step is mastered after three clean repetitions in a row; a mistake never stops the session, it is corrected at once and the count goes back to zero; after 5 unclean repetitions in a row the session offers a slower tempo or to hear the phrase.
 - L11 (2026-12-17, user): "HAz lo recomendando, además, mejora el UX y UI debe de ser algo asombroso". Scope: one "Start practice" button runs the five routine blocks without pauses and then the song being learned from its saved phrase, until turned off; the session screen gets a new, polished design.
 - S20 The session screen is a new, polished full-screen design (L11): large spoken-and-written instruction, repetition rings, a rail of the session, animated feedback that respects reduced motion.
+- L12 (2026-12-17, verification): `node --test` 1848/1848; browser on `tools/serve.mjs`: the session opened from the catalog, the warm-up played with the computer keys said "Otra vez, desde el principio" after a wrong key, then "Bien. Faltan 2", "Bien. Una más" and moved by itself to the scale (rail: mastered, current). Fixed while checking: the rail had one pill per stage ("1 1 1 1"), now one per phrase; the page overflowed sideways; the computer-key map moved on every step, now it stays for the item.
