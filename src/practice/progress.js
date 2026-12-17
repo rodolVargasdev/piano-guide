@@ -142,7 +142,7 @@ export function recordRun(progress, { exerciseId, key, bpm, clean, date }) {
 
 /**
  * recordRoutine(progress, { date, blocks }) -> a new progress. `blocks` is [{ id, key, status }] with `id` "warmup",
- * "scale", "chords" or "ear" and `status` "done" or "skipped". When no block is done it is a no-op (the same progress
+ * "scale", "hands", "chords" or "ear" and `status` "done" or "skipped". When no block is done it is a no-op (the same progress
  * comes back): a routine that was skipped end to end records nothing and leaves the day streak alone. Otherwise the day
  * is recorded: `dayStreak` is one more when the last recorded day was yesterday, unchanged when it was today, else 1;
  * `lastWarmupKey` and `scaleLastPracticed` change only for blocks that were done.

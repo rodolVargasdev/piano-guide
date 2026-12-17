@@ -39,7 +39,7 @@ For T2 the private song must be available on the observer's machine (the local l
 
 ### T5: the 10-minute routine
 
-Start from the catalog with no saved practice progress (use "Reset progress" on the Practice exercises page, or a clean browser profile) so the routine is the first-day one (a C warm-up, a C scale, a chord drill, an ear drill). Read the task aloud once and say nothing else. The routine has four blocks: the participant may skip a block, and that is allowed and recorded. The task ends when the summary appears.
+Start from the catalog with no saved practice progress (use "Reset progress" on the Practice exercises page, or a clean browser profile) so the routine is the first-day one (a C warm-up, a C scale, hand independence level 1 in C, a chord drill, an ear drill). Read the task aloud once and say nothing else. The routine has five blocks: the participant may skip a block, and that is allowed and recorded. The task ends when the summary appears.
 
 Record, besides the fields below: which blocks were done and which were skipped; whether the participant used **Listen** before a run, a metronome or the tempo buttons; whether they understood "clean run" and "Suggested fingering" without help; whether the summary line ("1 day in a row") made sense to them; and whether they could answer an ear question by playing it back (not only by the buttons).
 

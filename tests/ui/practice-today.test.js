@@ -20,13 +20,13 @@ const hasClass = (n, c) => (n.attrs.class ?? "").split(" ").includes(c);
 const i18nIn = (lang) => createI18n({ table: STRINGS, navigatorLanguage: lang, warn: () => assert.fail("a missing string") });
 const finished = (progress, day) => recordRoutine(progress, { date: day, blocks: buildRoutine(progress, day).blocks.map((b) => ({ id: b.id, key: b.key, status: "done" })) });
 
-test("a new learner's Today: C is the key of the day, the four things with minutes, About 10 minutes, no streak", () => {
+test("a new learner's Today: C is the key of the day, the five things with minutes, About 10 minutes, no streak", () => {
   const m = todayModel({ progress: emptyPracticeProgress(), today: "2026-10-10", i18n: i18nIn("en") });
   assert.equal(m.heading, "Today");
   assert.equal(m.key, "C");
   assert.equal(m.keyLine, "Today's key: C major");
-  assert.equal(m.lines.length, 4);
-  assert.equal(m.lines[1], "Scale: Major scales in C major, 3 minutes");
+  assert.equal(m.lines.length, 5);
+  assert.equal(m.lines[1], "Scale: Major scales in C major, 2 minutes");
   assert.equal(m.total, "About 10 minutes");
   assert.equal(m.streak, "");
   assert.equal(m.doneToday, "");
@@ -70,12 +70,12 @@ test("a date that is not a day gives no card", () => {
   assert.equal(card.element.children.length, 0);
 });
 
-test("the card has the four lines, a Start the routine link to the routine, and a read-only circle with today's key selected", () => {
+test("the card has the five lines, a Start the routine link to the routine, and a read-only circle with today's key selected", () => {
   const card = createTodayCard({ i18n: i18nIn("en") });
   card.set({ progress: emptyPracticeProgress(), today: "2026-10-10" });
   const e = card.element;
   assert.equal(e.hidden, false);
-  assert.equal(all(e, (n) => n.tag === "li").length, 4);
+  assert.equal(all(e, (n) => n.tag === "li").length, 5);
   const start = all(e, (n) => n.tag === "a")[0];
   assert.equal(textOf(start), "Start the routine");
   assert.equal(start.attrs.href, "#/practice/routine");

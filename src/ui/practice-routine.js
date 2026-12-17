@@ -1,4 +1,4 @@
-// The page of the 10-minute routine: today's four things in order (a warm-up, a scale, chords, an ear drill), each one
+// The page of the 10-minute routine: today's five things in order (a warm-up, a scale, hand independence, chords, an ear drill), each one
 // run with the same page as its own exercise, a "Skip block" at any moment, and at the end a summary of what was done
 // and how many days in a row. It owns no rule: `routine.js` builds the day and tracks the blocks, the exercise pages
 // decide what every press means; this file hosts them one at a time and records the day when the routine ends.
@@ -17,7 +17,7 @@ export function blockLine(block, t) {
   return `${t(`routine.block.${block.id}`)}: ${what}, ${t("routine.minutes", { count: block.minutes })}`;
 }
 
-/** The intro of today: the four things with their minutes, the total, and the days in a row when there are some. */
+/** The intro of today: the five things with their minutes, the total, and the days in a row when there are some. */
 export function introModel({ routine, progress, today, i18n }) {
   const t = i18n.t;
   const days = progress.routine.dayStreak;

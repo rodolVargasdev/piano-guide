@@ -112,7 +112,7 @@ function cardScreen(model, { back }) {
  * practiceView({ i18n, win, storage }) returns a router view (route, root) => { dispose() }. `route.songId` is the
  * exercise id of "#/practice/<id>" (null for the list). An id the catalog does not have shows "Exercise not found"
  * and a link back to the list. A run exercise opens its page (choices, keys to press, feedback), an ear drill its own
- * (play, answer, count) and the routine its four blocks in order. The exercise page repaints itself when the language changes, so this view
+ * (play, answer, count) and the routine its five blocks in order. The exercise page repaints itself when the language changes, so this view
  * leaves it alone (a redraw would lose the step, key and tempo).
  */
 export function practiceView({ i18n, win = window, storage = safeStorage(win), makeEngine, today = () => localIsoDate() } = {}) {
