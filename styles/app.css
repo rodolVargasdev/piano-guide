@@ -108,6 +108,16 @@ h3 {
   border-color: var(--warn);
 }
 
+/* A hand-independence level that is not open yet: a state, not a progress figure, so it is not a .chip. */
+.chip-lock {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border: 1px dashed var(--muted);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
 .button {
   display: inline-block;
   align-self: flex-start;

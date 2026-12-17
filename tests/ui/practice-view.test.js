@@ -30,14 +30,14 @@ function open({ id = null, lang = "en", storage = memory() } = {}) {
   return { root, i18n, storage, handle, all: (pred) => all(root, pred), text: () => textOf(root) };
 }
 
-test("the list shows the four groups in order with the ten exercises, each a link to its own address", () => {
+test("the list shows the five groups in order with the fourteen exercises, each a link to its own address", () => {
   const v = open();
   const groups = v.all((n) => n.tag === "section" && n.attrs["data-group"]);
-  assert.deepEqual(groups.map((g) => g.attrs["data-group"]), ["technique", "harmony", "ear", "routine"]);
+  assert.deepEqual(groups.map((g) => g.attrs["data-group"]), ["technique", "hands", "harmony", "ear", "routine"]);
   const items = v.all((n) => n.tag === "li" && n.attrs["data-exercise"]);
-  assert.deepEqual(items.map((n) => n.attrs["data-exercise"]), ["five-finger", "scale-major", "arpeggios", "triads", "cadence-i-iv-v-i", "progression-i-vi-iv-v", "progression-i-v-vi-iv", "ear-intervals", "ear-chords", "routine"]);
+  assert.deepEqual(items.map((n) => n.attrs["data-exercise"]), ["five-finger", "scale-major", "arpeggios", "hands-hold", "hands-motion", "hands-rhythm", "hands-accomp", "triads", "cadence-i-iv-v-i", "progression-i-vi-iv-v", "progression-i-v-vi-iv", "ear-intervals", "ear-chords", "routine"]);
   const links = v.all((n) => n.tag === "a" && /^#\/practice\//.test(n.attrs.href ?? "") && n.parent?.tag === "h4");
-  assert.equal(links.length, 10);
+  assert.equal(links.length, 14);
   assert.equal(links.find((l) => textOf(l) === "Major scales").attrs.href, "#/practice/scale-major");
 });
 
@@ -72,7 +72,7 @@ test("corrupt or blocked storage shows the list with no chips and no error", () 
   assert.equal(open({ storage }).all((n) => hasClass(n, "chip")).length, 0);
   const blocked = { getItem() { throw new Error("denied"); } };
   const v = open({ storage: blocked });
-  assert.equal(v.all((n) => n.tag === "li" && n.attrs["data-exercise"]).length, 10);
+  assert.equal(v.all((n) => n.tag === "li" && n.attrs["data-exercise"]).length, 14);
 });
 
 test("the C major scale card has the goal, why, how and what good looks like, the tempo steps and the fingering note", () => {
@@ -121,10 +121,10 @@ test("switching language redraws the page in place, and after dispose it no long
   assert.equal(textOf(v.all((n) => n.tag === "h2")[0]), "Escalas mayores", "a disposed view leaves the page alone");
 });
 
-test("the models are plain data: the list names the same ten exercises and the card carries the five texts", () => {
+test("the models are plain data: the list names the same fourteen exercises and the card carries the five texts", () => {
   const i18n = i18nIn("en");
   const m = listModel({ progress: emptyPracticeProgress(), i18n });
-  assert.equal(m.groups.flatMap((g) => g.items).length, 10);
+  assert.equal(m.groups.flatMap((g) => g.items).length, 14);
   const c = cardModel({ exercise: EXERCISES.find((e) => e.id === "arpeggios"), i18n });
   assert.deepEqual(c.sections.map((s) => s.id), ["goal", "why", "how", "good"]);
   assert.deepEqual(c.notes, ["Standard fingering; some books differ."]);
@@ -133,4 +133,30 @@ test("the models are plain data: the list names the same ten exercises and the c
 test("counter-proof: markup in a string cannot become an element (text nodes only)", () => {
   const src = readFileSync(new URL("../../src/ui/practice-view.js", import.meta.url), "utf8");
   assert.equal(/innerHTML|insertAdjacentHTML|outerHTML/.test(src), false);
+});
+
+test("a hand-independence level that is still locked says so, names what opens it and links to the level before", () => {
+  const v = open({ id: "hands-motion" });
+  assert.match(v.text(), /Locked/);
+  assert.match(v.text(), /Opens after 3 clean runs of level 1 at 50 BPM or faster\./);
+  const links = v.all((n) => n.tag === "a").map((a) => a.attrs.href);
+  assert.ok(links.includes("#/practice/hands-hold"));
+  assert.equal(v.all((n) => n.attrs["data-route"] === "practice-run" || hasClass(n, "practice-run")).length, 0, "no exercise page behind the lock");
+  v.handle.dispose();
+});
+
+test("the list marks the locked levels and the open ones; three clean runs at 50 open level 2", () => {
+  const chipsOf = (v, id) => v.all((n) => n.tag === "li" && n.attrs["data-exercise"] === id).flatMap((li) => all(li, (n) => hasClass(n, "chip-lock")).map(textOf));
+  const fresh = open();
+  assert.deepEqual(chipsOf(fresh, "hands-hold"), []);
+  assert.deepEqual(chipsOf(fresh, "hands-motion"), ["Locked"]);
+  const storage = memory();
+  let p = emptyPracticeProgress();
+  for (let i = 0; i < 3; i += 1) p = recordRun(p, { exerciseId: "hands-hold", key: "C", bpm: 50, clean: true, date: "2026-12-16" });
+  writePracticeProgress(storage, p);
+  const later = open({ storage });
+  assert.ok(!chipsOf(later, "hands-motion").includes("Locked"));
+  assert.deepEqual(chipsOf(later, "hands-rhythm"), ["Locked"]);
+  const es = open({ lang: "es" });
+  assert.deepEqual(chipsOf(es, "hands-motion"), ["Bloqueado"]);
 });

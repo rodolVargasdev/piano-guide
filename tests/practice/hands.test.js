@@ -63,7 +63,7 @@ test("level 2 over an octave: the major scale in contrary motion starts on the t
 });
 
 test("level 3 in C: the left plays quarters and holds each through the next right-hand eighth, counted 1 and 2 and", () => {
-  const steps = handSteps("hands-rhythm", { key: "C", lead: "R" });
+  const steps = handSteps("hands-rhythm", { key: "C", eighths: "R" });
   assert.equal(steps.length, 17, "two bars of eighths and the final note");
   assert.deepEqual(steps.slice(0, 4).map(midis), [[48, 60], [62], [52, 64], [65]]);
   assert.deepEqual(steps.slice(0, 4).map((s) => s.hold ?? []), [[], [48], [], [52]]);
@@ -72,7 +72,7 @@ test("level 3 in C: the left plays quarters and holds each through the next righ
 });
 
 test("level 3 the other way round: the right plays quarters while the left plays eighths", () => {
-  const steps = handSteps("hands-rhythm", { key: "C", lead: "L" });
+  const steps = handSteps("hands-rhythm", { key: "C", eighths: "L" });
   assert.deepEqual(steps.slice(0, 2).map((s) => handOf(s, "R")), [[60], []]);
   assert.deepEqual(steps[1].hold, [60]);
   assert.equal(handOf(steps[1], "L").length, 1);

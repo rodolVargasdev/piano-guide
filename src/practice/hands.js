@@ -18,7 +18,7 @@ import { TONICS } from "../theory/keys.js";
 export const HAND_LEVELS = Object.freeze([
   { id: "hands-hold", level: 1, choices: { lead: ["R", "L"], figure: ["whole", "half"] } },
   { id: "hands-motion", level: 2, choices: { motion: ["contrary", "parallel"], range: ["five", "octave"] } },
-  { id: "hands-rhythm", level: 3, choices: { lead: ["R", "L"] } },
+  { id: "hands-rhythm", level: 3, choices: { eighths: ["R", "L"] } },
   { id: "hands-accomp", level: 4, choices: { style: ["alberti", "chords"] } },
 ]);
 
@@ -83,14 +83,14 @@ function motionSteps(key, { motion, range }) {
   return right.map((r, i) => step([low[i], r]));
 }
 
-// Level 3: `lead` plays eighths (the five-finger pattern up and back, twice), the other hand plays quarters on the
+// Level 3: the `eighths` hand plays eighths (the five-finger pattern up and back, twice), the other hand plays quarters on the
 // first, third, fifth and third finger notes and holds each one through the "and" that follows. Each step says its count.
-function rhythmSteps(key, { lead }) {
-  const fast = fiveFinger(key, lead)?.notes;
-  const slow = fiveFinger(key, other(lead))?.notes;
+function rhythmSteps(key, { eighths }) {
+  const fast = fiveFinger(key, eighths)?.notes;
+  const slow = fiveFinger(key, other(eighths))?.notes;
   if (!fast || !slow) return null;
-  const eighths = [...UPDOWN, ...UPDOWN].map((at) => fast[at]);
-  const steps = eighths.map((n, i) => {
+  const notes = [...UPDOWN, ...UPDOWN].map((at) => fast[at]);
+  const steps = notes.map((n, i) => {
     const count = { beat: (Math.floor(i / 2) % 4) + 1, and: i % 2 === 1 };
     const quarter = slow[BROKEN[Math.floor(i / 2) % 4]];
     return i % 2 === 0 ? step([quarter, n], { count }) : step([n], { hold: [quarter.midi], count });
@@ -167,4 +167,21 @@ export function stepProblems(steps) {
     if (s.keys.some((k) => !(k.finger >= 1 && k.finger <= 5) || typeof k.pitch !== "string")) problems.push(`step ${i}: a key without finger or pitch`);
   });
   return problems;
+}
+
+/** What opens the next level: this many clean runs of the level before (over any keys) and a best clean tempo this fast. */
+export const UNLOCK = Object.freeze({ runs: 3, tempo: 50 });
+
+/**
+ * levelOpen(progress, id) -> true when the learner may play this level. Level 1 and any exercise that is not a level are
+ * always open; level N opens when level N-1 has UNLOCK.runs clean runs in all and a best clean tempo of UNLOCK.tempo or
+ * more. Read from the saved progress, never stored apart.
+ */
+export function levelOpen(progress, id) {
+  const level = handLevel(id);
+  if (!level || level.level === 1) return true;
+  const before = HAND_LEVELS[level.level - 2];
+  const entries = Object.values(progress?.exercises?.[before.id] ?? {});
+  const clean = entries.reduce((sum, e) => sum + e.cleanRuns, 0);
+  return clean >= UNLOCK.runs && Math.max(0, ...entries.map((e) => e.bestTempo)) >= UNLOCK.tempo;
 }
