@@ -61,7 +61,7 @@ export function createTodayCard({ i18n }) {
         el("p", { class: "meta" }, facts),
         el("p", { class: "meta practice-today-key" }, m.keyLine),
         ...(m.chips.length > 0 ? [el("p", { class: "chips" }, m.chips.map((c) => el("span", { class: "chip" }, c)))] : []),
-        el("a", { class: "button practice-today-start", href: "#/practice/routine" }, t("routine.start")),
+        el("div", { class: "practice-today-actions" }, el("a", { class: "button button-session practice-today-session", href: "#/session" }, t("coach.start")), el("a", { class: "button button-secondary practice-today-start", href: "#/practice/routine" }, t("routine.start"))),
       ),
       circle.element,
     );

@@ -86,3 +86,8 @@ test("a hostile learn id comes back as inert text and is not a valid id", () => 
   assert.equal(r.songId, "<img src=x>");
   assert.equal(isSongId(r.songId), false);
 });
+
+test("#/session is the practice session route; anything under it is unknown", () => {
+  assert.deepEqual(parseHash("#/session"), { route: "session", ...DEFAULTS });
+  assert.equal(parseHash("#/session/x").route, "unknown");
+});

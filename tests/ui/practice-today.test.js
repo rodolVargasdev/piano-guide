@@ -70,13 +70,14 @@ test("a date that is not a day gives no card", () => {
   assert.equal(card.element.children.length, 0);
 });
 
-test("the card has the five lines, a Start the routine link to the routine, and a read-only circle with today's key selected", () => {
+test("the card has the five lines, Start practice first, a Start the routine link to the routine, and a read-only circle with today's key selected", () => {
   const card = createTodayCard({ i18n: i18nIn("en") });
   card.set({ progress: emptyPracticeProgress(), today: "2026-10-10" });
   const e = card.element;
   assert.equal(e.hidden, false);
   assert.equal(all(e, (n) => n.tag === "li").length, 5);
-  const start = all(e, (n) => n.tag === "a")[0];
+  const [session, start] = all(e, (n) => n.tag === "a");
+  assert.deepEqual([textOf(session), session.attrs.href], ["Start practice", "#/session"]);
   assert.equal(textOf(start), "Start the routine");
   assert.equal(start.attrs.href, "#/practice/routine");
   const keys = all(e, (n) => n.tag === "button" && n.attrs["data-key"]);
@@ -102,7 +103,7 @@ test("the card in Spanish, and a language switch redraws it in place", () => {
   card.set({ progress: emptyPracticeProgress(), today: "2026-10-10" });
   i18n.setLang("es");
   assert.equal(textOf(all(card.element, (n) => hasClass(n, "practice-today-label"))[0]), "Hoy");
-  assert.equal(textOf(all(card.element, (n) => n.tag === "a")[0]), "Empezar la rutina");
+  assert.deepEqual(all(card.element, (n) => n.tag === "a").map(textOf), ["Empezar práctica", "Empezar la rutina"]);
   assert.equal(all(card.element, (n) => n.tag === "li").map(textOf)[0], "Calentamiento: Patrones de cinco dedos en C mayor, 2 minutos");
 });
 
