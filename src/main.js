@@ -40,6 +40,8 @@ createRouter({
     learn: lazyView(() => import("./ui/learn-view.js").then((m) => m.learnView({ i18n }))),
     // Practice exercises: the list and the cards; the page for a run pulls in the keyboard and the audio engine later.
     practice: lazyView(() => import("./ui/practice-view.js").then((m) => m.practiceView({ i18n }))),
+    // The practice session: the routine and then the song, guided without pauses; it pulls in the keyboard and the engine.
+    session: lazyView(() => import("./ui/session-page.js").then((m) => m.sessionView({ i18n }))),
     unknown: notFoundView("Page not found"),
   },
 }).start();

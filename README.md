@@ -58,6 +58,16 @@ A song you must not publish goes in `songs-private/` (a folder next to `index.ht
 
 `docs/USABILITY_CHECK.md` is the protocol to test Learn mode with a person who has never played.
 
+## Practice session
+
+**Start practice** (on the catalog and on the Today card) opens `#/session`: one continuous session that walks the day's routine and then the song you are learning (the one with the latest saved position in Learn, from that phrase; the first song otherwise), phrase by phrase through the Learn stages (right hand slow, left hand slow, both slow, both at tempo), until you finish it.
+
+- It says every instruction aloud with the browser's own speech synthesis (Chrome and Edge; no library) and shows it. **Voice** turns the voice off; the text stays.
+- A step is mastered after **three clean runs in a row** (three rings fill). A wrong key never stops anything: "Try again", the run starts over and the rings empty. After five unclean runs in a row it offers **Slower** (10 BPM less) or **Listen**. Then it moves on by itself.
+- Ear blocks ask by sound: play back what you hear; five answers and it moves on.
+- **Finish practice** (or leaving the page) shows a summary; the routine blocks mastered count for the day, every clean run is saved like on the exercise pages, and a mastered song stage saves its phrase for Learn.
+- Time is not measured, as everywhere in the app: the order of the keys and the held keys are checked; the metronome is optional.
+
 ## Practice exercises
 
 Open **Practice exercises** (the link in the header, or the button on the catalog). Nothing here is a song: every exercise is generated from music theory, so there is nothing to copy and no copyright. The page opens with a **Today** card (the 10-minute routine of the day, the key of the day on a circle of fifths and your days in a row) and then the exercises in five groups.
@@ -115,6 +125,7 @@ The site uses hash routes, so it works on any static host and under a subpath wi
 | `#/song/<id>` | Song player: 3D keyboard with falling notes, transport controls, position readout and BPM, and the grand-staff score under the keyboard. Add `?debug=1` to the page URL (or the hash) for the overlay (clock jitter, frame time, graphics tier and camera section) |
 | `#/song/<id>?level=<id>&names=<solfege or letters>&view=<both, scene or score>` | Same song with the level, note names and view preselected; the selector under the title changes them and rewrites the hash without a reload |
 | `#/learn/<id>?level=<id>` | Learn mode: the step-by-step teacher (see "Learn mode" above) |
+| `#/session` | The practice session: the routine and then the song being learned, guided without pauses (see "Practice session" above) |
 | `#/practice` | Practice exercises: the Today card and the list of exercises (see "Practice exercises" above) |
 | `#/practice/<id>` | One exercise: `five-finger`, `scale-major`, `triads`, `arpeggios`, `cadence-i-iv-v-i`, `progression-i-vi-iv-v`, `progression-i-v-vi-iv`, `hands-hold`, `hands-motion`, `hands-rhythm`, `hands-accomp`, `ear-intervals`, `ear-chords` or `routine` (a hand-independence level that is not open yet says what opens it); any other id shows "Exercise not found" with a link back |
 | anything else | "Page not found" with a link to the catalog |

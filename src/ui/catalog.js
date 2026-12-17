@@ -169,7 +169,9 @@ function hero(entries, i18n) {
     el(
       "div",
       { class: "hero-actions" },
-      m.start ? el("a", { class: "button", href: `#/${learn ? "learn" : "song"}/${m.start.id}` }, i18n.t("catalog.hero.start", { title: m.start.title })) : null,
+      // The practice session first: one button that guides the routine and then the song, until it is finished.
+      m.start ? el("a", { class: "button button-session", href: "#/session" }, i18n.t("coach.start")) : null,
+      m.start ? el("a", { class: "button button-secondary", href: `#/${learn ? "learn" : "song"}/${m.start.id}` }, i18n.t("catalog.hero.start", { title: m.start.title })) : null,
       el("a", { class: "button button-secondary", href: "#/practice" }, i18n.t("common.practice")),
     ),
     el("div", { class: "hero-stage", "aria-hidden": "true" }, HERO_NOTES.map((c) => el("span", { class: `hero-note ${c}` }))),

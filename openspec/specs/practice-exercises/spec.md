@@ -267,6 +267,28 @@ The group MUST hold four levels in which the hands do different things, generate
 - WHEN a third clean run at 40 BPM is recorded
 - THEN level 2 opens, and before that it said "Opens after 3 clean runs of level 1 at 50 BPM or faster."
 
+### Requirement: Practice session
+
+"Start practice" MUST open one continuous session (`#/session`) that walks the day's routine blocks and then the stages of the song being learned (the song with the latest saved Learn position, from that phrase; else the first song that can be learned, from its first phrase), without a button between items, until the learner finishes it or turns it off. Every instruction MUST be spoken with the browser speech synthesis in the selected language and shown on screen; where speech is not available, or the voice is turned off, the text alone guides. An item MUST be mastered after three clean runs in a row; a wrong key MUST NOT stop the session (the run starts over and the count goes back to zero); after five unclean runs in a row the session MUST offer a slower tempo and to hear the item. Ear items are answered by playing back and end after five answers. Finishing records the routine blocks that were mastered as done.
+
+#### Scenario: Three clean runs move on by themselves
+
+- GIVEN the session is on the warm-up
+- WHEN the learner plays it three times in a row without a wrong key
+- THEN it says "Good. 2 more.", then "Good. One more.", then "Mastered. Next." and the scale begins, with no button pressed
+
+#### Scenario: A mistake does not stop the session
+
+- GIVEN two clean runs in a row
+- WHEN the next run has a wrong key
+- THEN "Try again" shows, the run starts over at its first step and the count is zero
+
+#### Scenario: The song continues where it was left
+
+- GIVEN the latest saved Learn position is phrase 3 of the Gymnopedie No. 1
+- WHEN the session reaches the song
+- THEN it starts at phrase 3, right hand slowly
+
 ### Requirement: Language and state during an exercise
 
 All exercise text MUST follow the language selector, and switching language mid-exercise MUST NOT change the exercise, step, key, tempo or accumulated presses.

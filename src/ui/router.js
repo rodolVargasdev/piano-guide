@@ -54,6 +54,7 @@ export function parseHash(hash) {
     const level = new URLSearchParams(query).get("level");
     return { route: "learn", ...base, songId: decode(parts[1]), level: level !== null && SONG_ID.test(level) ? level : null };
   }
+  if (parts[0] === "session" && parts.length === 1) return { route: "session", ...base };
   if (parts[0] === "practice" && parts.length <= 2) {
     return { route: "practice", ...base, songId: parts[1] ? decode(parts[1]) : null };
   }
