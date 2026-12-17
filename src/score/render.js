@@ -41,7 +41,8 @@ export function scoreText(title, tl) {
   };
 }
 
-function build(doc, d) {
+/** Builds SVG elements from draw nodes ({ tag, attrs, text?, children? }). */
+export function build(doc, d) {
   const e = doc.createElementNS(NS, d.tag);
   for (const [k, v] of Object.entries(d.attrs)) e.setAttribute(k, String(v));
   if (d.text !== undefined) e.textContent = d.text;

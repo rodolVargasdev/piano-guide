@@ -337,3 +337,52 @@ test("a level page hides the header language selector on every tab, also after l
   v.handle.dispose();
   assert.equal(bodyAttrs["data-route"], undefined);
 });
+
+// ---- the notes view: a basic staff and the falling notes ------------------------------------------------------------
+const stepState = (v) => all(v.root, (n) => n.tag === "g" && hasClass(n, "nt-step")).map((n) => n.attrs.class.replace("nt-step ", ""));
+const rainNow = (v) => all(v.root, (n) => n.tag === "rect" && hasClass(n, "rain-now")).map((n) => Number(n.attrs["data-key"]));
+
+test("the exercise is written on a staff, one column per step, and the current step follows the run", () => {
+  const v = open();
+  assert.deepEqual(stepState(v), ["nt-current", ...Array(7).fill("nt-next")], "before Start the first note is marked");
+  v.click("START");
+  v.press(60);
+  v.press(62);
+  assert.deepEqual(stepState(v).slice(0, 4), ["nt-played", "nt-played", "nt-current", "nt-next"]);
+  assert.equal(all(v.root, (n) => n.tag === "svg" && hasClass(n, "nt-svg"))[0].attrs["aria-label"], "The notes on the staff, step 3 of 8");
+});
+
+test("the falling notes land on the key to press now, and the next ones fall from above", () => {
+  const v = open();
+  v.click("START");
+  assert.deepEqual(rainNow(v), [60]);
+  v.press(60);
+  assert.deepEqual(rainNow(v), [62]);
+  const rows = all(v.root, (n) => n.tag === "rect" && hasClass(n, "rain-next")).map((n) => Number(n.attrs["data-row"]));
+  assert.deepEqual(rows, [1, 2, 3, 4]);
+});
+
+test("a mistake marks its step red on the staff while the new attempt starts at the first note", () => {
+  const v = open();
+  v.click("START");
+  v.press(60);
+  v.press(65);
+  const states = stepState(v);
+  assert.equal(states[0], "nt-current");
+  assert.equal(states[1], "nt-failed");
+  assert.deepEqual(rainNow(v), [60]);
+});
+
+test("Staff, Falling notes or Both: the choice hides the other view and is kept for the next page", () => {
+  const v = open();
+  const btn = (m) => all(v.root, (n) => n.tag === "button" && n.attrs["data-notation"] === m)[0];
+  assert.equal(btn("both").attrs["aria-pressed"], "true");
+  btn("staff").click();
+  assert.equal(all(v.root, (n) => hasClass(n, "rain-wrap"))[0].hidden, true);
+  assert.equal(all(v.root, (n) => n.tag === "rect" && hasClass(n, "rain-bar")).length, 0);
+  v.handle.dispose();
+  const again = open({ storage: v.storage });
+  const pressed = all(again.root, (n) => n.tag === "button" && n.attrs["data-notation"] === "staff")[0];
+  assert.equal(pressed.attrs["aria-pressed"], "true");
+  assert.equal(all(again.root, (n) => hasClass(n, "nt-staff"))[0].hidden, false);
+});

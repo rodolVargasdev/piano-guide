@@ -14,6 +14,7 @@ import { createCircleOfFifths } from "./circle-of-fifths.js";
 import { el } from "./dom.js";
 import { createLanguageSelect } from "./language-select.js";
 import { createLearnKeyboard } from "./learn-keyboard.js";
+import { createNotationView } from "./notation-view.js";
 import { createPracticeInputs } from "./practice-inputs.js";
 
 const WHITE = new Set([0, 2, 4, 5, 7, 9, 11]);
@@ -60,8 +61,9 @@ export function createExercisePage({ i18n, win, storage, exercise, makeEngine, s
   const actions = el("div", { class: "learn-actions" });
   const card = el("section", { class: "learn-card practice-card" }, progressLine, instruction, sub, notice, flag, el("div", { class: "learn-feedback" }, chip, detail), actions);
   const keyboardMount = el("div", { class: "learn-keyboard-slot" });
+  const notation = createNotationView({ doc, i18n, storage });
   const langSelect = createLanguageSelect({ i18n });
-  const view = el("section", { class: `practice practice-run${embedded ? " practice-compact" : ""}`, "data-exercise": exercise.id }, ...(embedded || !titleBar ? [] : [top]), el("div", { class: "practice-setup" }, options, keys), summary, fold, card, keyboardMount, panel.element);
+  const view = el("section", { class: `practice practice-run${embedded ? " practice-compact" : ""}`, "data-exercise": exercise.id }, ...(embedded || !titleBar ? [] : [top]), el("div", { class: "practice-setup" }, options, keys), summary, fold, card, notation.element, notation.rain, keyboardMount, panel.element);
   const keyboard = createLearnKeyboard({ mount: keyboardMount, i18n, bus, doc });
 
   // ---- keyboard ------------------------------------------------------------------------------------
@@ -106,6 +108,7 @@ export function createExercisePage({ i18n, win, storage, exercise, makeEngine, s
     }
     keyboard.setStepKeys(stepKeys);
     keyboard.setPositionKeys([]);
+    notation.setKeyboard({ region, keyW: keyboard.metrics().keyW, scroller: keyboard.element });
     // The computer keys cover eleven white keys: the map moves only when the keys to press fall outside it.
     const wanted = stepKeys.map((k) => k.midi);
     let map = anchor === null ? null : keyMapFor(region, anchor);
@@ -191,9 +194,15 @@ export function createExercisePage({ i18n, win, storage, exercise, makeEngine, s
     const summary = el("summary", {}, t("practice.card.show"));
     fold.replaceChildren(summary, docArticle(cardModel({ exercise, i18n })));
   }
+  // The staff and the falling notes follow the run: the current step, or all played once it is done.
+  function paintNotation() {
+    const index = state.phase === "running" ? state.run.index : state.phase === "done" ? state.steps.length : 0;
+    notation.set({ steps: state.steps, index, failedStep: state.phase === "running" ? (state.mistake?.step ?? null) : null, key: { tonic: state.options.key ?? "C", mode: "major" } });
+  }
   function refresh() {
     paintOptions();
     paintCard();
+    paintNotation();
     paintSummary();
     paintKeyboard();
   }
@@ -311,6 +320,7 @@ export function createExercisePage({ i18n, win, storage, exercise, makeEngine, s
       win.removeEventListener("resize", onResize);
       if (!embedded) win.document?.body?.removeAttribute("data-route");
       bus.releaseAll();
+      notation.dispose();
       keyboard.dispose();
       langSelect.dispose();
       inputs.dispose();
