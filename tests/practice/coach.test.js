@@ -22,9 +22,11 @@ function playItem(s, { wrongAt = -1 } = {}) {
   const steps = s.items[s.index].steps;
   const down = new Set();
   steps.forEach((step, i) => {
+    if (wrongAt >= 0 && i > wrongAt) return;
     if (i === wrongAt) {
       send("NOTE_ON", 21);
       send("NOTE_OFF", 21);
+      return;
     }
     for (const k of step.keys) if (down.has(k.midi)) (send("NOTE_OFF", k.midi), down.delete(k.midi));
     for (const k of step.keys) (send("NOTE_ON", k.midi), down.add(k.midi));
@@ -82,11 +84,25 @@ test("a mistake never stops the session: the run starts over and the count goes 
   s = playItem(s).s;
   s = playItem(s).s;
   const r = playItem(s, { wrongAt: 2 });
-  assert.ok(r.effects.some((e) => e.type === "announce" && e.kind === "wrong"));
+  assert.ok(r.effects.some((e) => e.type === "announce" && e.kind === "restart" && e.reason === "wrong"));
   assert.ok(r.effects.some((e) => e.type === "speak" && e.kind === "again"));
   assert.equal(r.s.streak, 0);
   assert.equal(r.s.index, 0);
   assert.equal(r.s.phase, "playing");
+});
+
+test("a wrong key in the middle restarts the run on that press: no need to play to the end of an attempt that cannot count", () => {
+  let s = reduceCoach(initCoach({ items: songItems(ode, "beginner") }), { type: "START" }).state;
+  const steps = s.items[0].steps;
+  for (const k of steps[0].keys) s = reduceCoach(reduceCoach(s, { type: "NOTE_ON", midi: k.midi }).state, { type: "NOTE_OFF", midi: k.midi }).state;
+  assert.equal(s.run.index, 1);
+  const r = reduceCoach(s, { type: "NOTE_ON", midi: 21 });
+  assert.equal(r.state.run.index, 0, "the run is already back at step 1");
+  assert.equal(r.state.misses, 1);
+  const restart = r.effects.find((e) => e.type === "announce");
+  assert.deepEqual(restart, { type: "announce", kind: "restart", reason: "wrong", midi: 21, keys: steps[1].keys.map((k) => k.midi), step: 2, total: steps.length });
+  assert.ok(r.effects.some((e) => e.type === "speak" && e.kind === "again"));
+  assert.deepEqual(r.state.mistake, { reason: "wrong", midi: 21, keys: steps[1].keys.map((k) => k.midi), step: 2, total: steps.length });
 });
 
 test("after five unclean runs in a row the session offers help once; Slower lowers the tempo by 10 and starts over", () => {
@@ -116,8 +132,9 @@ test("the hands item fails a run when the held key is let go, like the exercise 
   for (const m of step0) s = reduceCoach(s, { type: "NOTE_ON", midi: m }).state;
   const held = s.items[s.index].steps[1].hold[0];
   const r = reduceCoach(s, { type: "NOTE_OFF", midi: held });
-  assert.equal(r.effects[0].kind, "released");
-  assert.equal(r.state.run.clean, false);
+  assert.deepEqual([r.effects[0].kind, r.effects[0].reason, r.effects[0].midi], ["restart", "released", held]);
+  assert.equal(r.state.run.index, 0, "the attempt starts over at once");
+  assert.equal(r.state.misses, 1);
 });
 
 test("an ear item plays the question, a played-back answer counts, and after five answers it moves on", () => {

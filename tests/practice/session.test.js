@@ -80,23 +80,45 @@ test("playing the scale right ends clean: every key announces Correct, the run i
   assert.equal(effects.some((e) => e.type === "record"), false);
 });
 
-test("a wrong key says so, keeps the step, and the finished run is recorded as not clean with the same tempo suggested", () => {
-  const s = act(fresh({ bpm: 72 }), { type: "START" }).state;
-  const wrong = reduceSession(s, { type: "NOTE_ON", midi: 21 });
-  assert.deepEqual(wrong.effects, [{ type: "announce", kind: "wrong", midi: 21, keys: [60] }]);
-  assert.equal(wrong.state.run.index, 0, "the step stays");
-  const done = playAll(reduceSession(wrong.state, { type: "NOTE_OFF", midi: 21 }).state);
-  assert.equal(done.state.result.clean, false);
-  assert.equal(done.state.result.wrong, 1);
-  assert.equal(done.effects.find((e) => e.type === "record").clean, false);
-  assert.deepEqual(done.state.suggestion, { bpm: 72, top: false });
+test("a wrong key ends the attempt at once: recorded as not clean, the run starts again at step 1, and it says where and what", () => {
+  let s = act(fresh({ bpm: 72 }), { type: "START" }).state;
+  for (const m of [60, 62]) s = act(s, { type: "NOTE_ON", midi: m }, { type: "NOTE_OFF", midi: m }).state;
+  assert.equal(s.run.index, 2);
+  const r = reduceSession(s, { type: "NOTE_ON", midi: 65 });
+  assert.equal(r.state.phase, "running", "no button: the next attempt is already running");
+  assert.equal(r.state.run.index, 0);
+  assert.equal(r.state.run.clean, true);
+  assert.deepEqual(r.effects, [
+    { type: "record", exerciseId: "scale-major", key: "C", hand: "R", bpm: 72, clean: false },
+    { type: "announce", kind: "restart", reason: "wrong", midi: 65, keys: [64], step: 3, total: 8 },
+  ]);
+  assert.deepEqual(r.state.mistake, { reason: "wrong", midi: 65, keys: [64], step: 3, total: 8 });
+  assert.equal(r.state.attempts, 1);
+  // the wrong key is still down: it does not count again, and the new attempt takes C from step 1
+  const back = act(r.state, { type: "NOTE_OFF", midi: 65 }, { type: "NOTE_ON", midi: 60 });
+  assert.equal(back.state.run.index, 1);
+  assert.deepEqual(back.state.mistake?.step, 3, "the mistake stays on screen for the whole new attempt");
+  assert.equal(playAll(back.state).state.mistake, null, "a finished attempt clears it");
 });
 
-test("the same note in another octave announces octave, and counts as a wrong key", () => {
+test("the same note in another octave also ends the attempt, with the reason octave", () => {
   const s = act(fresh(), { type: "START" }).state;
   const r = reduceSession(s, { type: "NOTE_ON", midi: 72 });
-  assert.equal(r.effects[0].kind, "octave");
-  assert.equal(r.state.run.clean, false);
+  assert.equal(r.effects.at(-1).kind, "restart");
+  assert.equal(r.effects.at(-1).reason, "octave");
+  assert.equal(r.state.run.index, 0);
+});
+
+test("the clean streak counts clean runs in a row on the page; a mistake sets it back to zero", () => {
+  let s = act(fresh(), { type: "START" }).state;
+  assert.equal(s.streak, 0);
+  s = playAll(s).state;
+  assert.equal(s.streak, 1);
+  s = playAll(reduceSession(s, { type: "AGAIN" }).state).state;
+  assert.equal(s.streak, 2);
+  s = reduceSession(reduceSession(s, { type: "AGAIN" }).state, { type: "NOTE_ON", midi: 21 }).state;
+  assert.equal(s.streak, 0);
+  assert.equal(reduceSession(s, { type: "SET_OPTION", name: "key", value: "G" }).state.streak, 0, "another key starts a new streak");
 });
 
 test("at the last tempo step a clean run says it is the top and Faster does nothing", () => {
