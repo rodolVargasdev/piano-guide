@@ -11,14 +11,15 @@ import { handLevel, handSteps, stepUnit } from "./hands.js";
 
 const pc = (midi) => ((midi % 12) + 12) % 12;
 const classesOf = (midis) => [...new Set(midis.map(pc))].sort((a, b) => a - b);
-const noteClass = (pitch) => classesOf([parsePitch(pitch).midi]);
-const chordClasses = (root) => classesOf(triad(root, "major", 0, "R").notes.map((n) => n.midi));
+const chordNotes = (root) => triad(root, "major", 0, "R").notes;
 
 // The string keys of a concept and of a question: `lesson.<level>.<concept>.title|text`, `check.<level>.<question>`.
 const concept = (level, id) => ({ id, title: `lesson.${level}.${id}.title`, text: `lesson.${level}.${id}.text` });
 const choice = (level, id, answer, options) => ({ id, kind: "choice", prompt: `check.${level}.${id}`, answer, options: options.map((o) => ({ id: o, label: `check.${level}.${id}.${o}` })) });
 const numbers = (level, id, answer, options) => ({ ...choice(level, id, answer, options), options: options.map((o) => ({ id: o, label: `check.number.${o}` })) });
-const play = (level, id, classes, score) => ({ id, kind: "play", prompt: `check.${level}.${id}`, classes, ...(score ? { score } : {}) });
+// A question to play: `pitches` are the written notes of the answer (shown when it is revealed), `classes` their pitch
+// classes (what counts, in any octave).
+const play = (level, id, pitches, score) => ({ id, kind: "play", prompt: `check.${level}.${id}`, pitches, classes: classesOf(pitches.map((p) => parsePitch(p).midi)), ...(score ? { score } : {}) });
 
 /** The lesson of every level, in level order: two concepts and the questions of its check. */
 export const LESSONS = Object.freeze([
@@ -26,8 +27,8 @@ export const LESSONS = Object.freeze([
     id: "hands-hold",
     concepts: [concept("hands-hold", "clefs"), concept("hands-hold", "figures")],
     questions: [
-      play("hands-hold", "treble", noteClass("G4"), [{ pitch: "G4", hand: "R" }]),
-      play("hands-hold", "bass", noteClass("F3"), [{ pitch: "F3", hand: "L" }]),
+      play("hands-hold", "treble", ["G4"], [{ pitch: "G4", hand: "R" }]),
+      play("hands-hold", "bass", ["F3"], [{ pitch: "F3", hand: "L" }]),
       numbers("hands-hold", "half", "2", ["1", "2", "4"]),
     ],
   },
@@ -36,7 +37,7 @@ export const LESSONS = Object.freeze([
     concepts: [concept("hands-motion", "intervals"), concept("hands-motion", "scale")],
     questions: [
       choice("hands-motion", "fifth", "fifth", ["third", "fifth", "octave"]),
-      play("hands-motion", "seventh", classesOf([majorScale("C").notes[6].midi])),
+      play("hands-motion", "seventh", [majorScale("C").notes[6].pitch]),
       choice("hands-motion", "steps", "major", ["major", "minor", "other"]),
     ],
   },
@@ -48,7 +49,7 @@ export const LESSONS = Object.freeze([
   {
     id: "hands-accomp",
     concepts: [concept("hands-accomp", "functions"), concept("hands-accomp", "alberti")],
-    questions: [play("hands-accomp", "four", chordClasses("F")), play("hands-accomp", "five", chordClasses("G")), choice("hands-accomp", "order", "alberti", ["alberti", "upDown", "downUp"])],
+    questions: [play("hands-accomp", "four", chordNotes("F").map((n) => n.pitch)), play("hands-accomp", "five", chordNotes("G").map((n) => n.pitch)), choice("hands-accomp", "order", "alberti", ["alberti", "upDown", "downUp"])],
   },
 ]);
 
@@ -56,7 +57,7 @@ export const LESSONS = Object.freeze([
 export const lessonOf = (id) => LESSONS.find((l) => l.id === id) ?? null;
 
 // A song with one level made of these notes, resolved like any song so the score view can draw it.
-function timelineOf(notes, lengthTicks) {
+function timelineOf(notes, lengthTicks, notation) {
   const bar = ticksPerBar({ num: 4, den: 4 });
   const song = {
     meter: { num: 4, den: 4 },
@@ -65,7 +66,7 @@ function timelineOf(notes, lengthTicks) {
     lengthTicks: Math.max(bar, Math.ceil(lengthTicks / bar) * bar),
     key: { tonic: "C", mode: "major" },
     contentPolicy: "open",
-    levels: { lesson: { label: { en: "Lesson", es: "Lección" }, notation: "labelled", notes } },
+    levels: { lesson: { label: { en: "Lesson", es: "Lección" }, notation, notes } },
   };
   return resolveLevel(song, "lesson");
 }
@@ -73,11 +74,12 @@ function timelineOf(notes, lengthTicks) {
 /**
  * lessonScore(level id | [{ pitch, hand }]) -> a resolved timeline for the score view. A level id gives the level's
  * exercise in C with its default choices, written with real durations: one step is a quarter or an eighth, a key held
- * through the next steps lasts that much longer, and the last step fills its bar. A list of notes gives one whole-note
- * chord (the note a question asks about). Null for an unknown level.
+ * through the next steps lasts that much longer, and the last step fills its bar; its notes are named on the staff. A
+ * list of notes gives one whole-note chord (the note a question asks about), engraved without names so the staff does
+ * not give the answer away. Null for an unknown level.
  */
 export function lessonScore(source) {
-  if (Array.isArray(source)) return timelineOf(source.map((n) => ({ tick: 0, dur: 1920, pitch: n.pitch, hand: n.hand })), 1920);
+  if (Array.isArray(source)) return timelineOf(source.map((n) => ({ tick: 0, dur: 1920, pitch: n.pitch, hand: n.hand })), 1920, "engraved");
   if (!handLevel(source)) return null;
   const steps = handSteps(source, { key: "C" });
   const unit = stepUnit(source);
@@ -94,7 +96,7 @@ export function lessonScore(source) {
     }
   });
   const end = Math.max(...notes.map((n) => n.tick + n.dur));
-  return timelineOf(notes, end);
+  return timelineOf(notes, end, "labelled");
 }
 
 /** A check at its first question: initCheck(level id) -> state, or null for a level without a lesson. */

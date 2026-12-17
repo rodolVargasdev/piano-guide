@@ -78,6 +78,8 @@ function open({ id = "scale-major", lang = "en", storage = memory(), engine = fa
     },
     phase: () => q((n) => n.attrs["data-phase"] && hasClass(n, "practice-run"))[0]?.attrs["data-phase"],
     choice: (name, value) => q((n) => n.tag === "div" && n.attrs["data-choice"] === name)[0].children.find((b) => b.attrs["data-value"] === String(value)),
+    // A hand-independence level opens on its lesson for a new learner: go to its practice tab.
+    toPractice: () => q((n) => n.tag === "button" && n.attrs["data-tab"] === "practice")[0].click(),
     pressAll() {
       let guard = 0;
       while (api.phase() === "running" && guard++ < 100) for (const m of api.expected()) api.press(m);
@@ -292,6 +294,7 @@ test("the page text never uses innerHTML: the source is scanned (counter-proof f
 
 test("hand independence: the held key stays shaded while the other hand moves; lifting it says Keep holding and the run is not clean", () => {
   const v = open({ id: "hands-hold" });
+  v.toPractice();
   assert.deepEqual(["lead", "figure"].map((c) => v.choice(c, c === "lead" ? "R" : "whole").attrs["aria-pressed"]), ["true", "true"]);
   v.click("START");
   v.down(48, 1);
@@ -313,6 +316,7 @@ test("hand independence: the held key stays shaded while the other hand moves; l
 
 test("hand independence: holding the left key as written gives a clean run, which is saved", () => {
   const v = open({ id: "hands-hold" });
+  v.toPractice();
   v.click("START");
   // Strike C3 and hold it through each bar; lift it only where it is struck again.
   const steps = [[48, 60], [62], [64], [65], [48, 67], [65], [64], [62], [48, 60]];
@@ -325,4 +329,15 @@ test("hand independence: holding the left key as written gives a clean run, whic
   assert.equal(v.text("learn-instruction"), STRINGS["practice.done.clean"].en);
   assert.equal(readPracticeProgress(v.storage).exercises["hands-hold"].C.cleanRuns, 1);
   v.handle.dispose();
+});
+
+test("a level page hides the header language selector on every tab, also after leaving its practice tab", () => {
+  const v = open({ id: "hands-hold" });
+  assert.equal(bodyAttrs["data-route"], "practice-run");
+  v.toPractice();
+  const tab = (name) => all(v.root, (n) => n.tag === "button" && n.attrs["data-tab"] === name)[0];
+  tab("lesson").click();
+  assert.equal(bodyAttrs["data-route"], "practice-run", "the practice tab removed it when it closed; the level sets it again");
+  v.handle.dispose();
+  assert.equal(bodyAttrs["data-route"], undefined);
 });

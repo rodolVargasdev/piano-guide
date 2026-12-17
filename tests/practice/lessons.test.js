@@ -46,6 +46,8 @@ test("a question that shows a note on the staff carries it as a one-note score",
   const tl = lessonScore(q.score);
   assert.equal(tl.notes.length, 1);
   assert.equal(tl.notes[0].midi, 67);
+  assert.equal(tl.notation, "engraved", "no note name on the staff: it would give the answer away");
+  assert.equal(lessonScore("hands-hold").notation, "labelled", "the lesson names its notes, which is what it teaches");
 });
 
 test("the lesson score is the level's exercise in C with real durations: a held whole note under four quarters", () => {

@@ -11,6 +11,7 @@ import { createEarPage } from "./practice-ear.js";
 import { createRoutinePage } from "./practice-routine.js";
 import { createTodayCard } from "./practice-today.js";
 import { createExercisePage } from "./practice-run.js";
+import { createLevelPage } from "./practice-level.js";
 
 export { cardModel, summaryChips };
 
@@ -129,7 +130,8 @@ export function practiceView({ i18n, win = window, storage = safeStorage(win), m
       } else if (exercise && !levelOpen(readPracticeProgress(storage), exercise.id)) {
         root.replaceChildren(lockedScreen(exercise, i18n));
       } else if (exercise?.kind === "run" || exercise?.kind === "ear" || exercise?.kind === "routine") {
-        const make = { run: createExercisePage, ear: createEarPage, routine: createRoutinePage }[exercise.kind];
+        // A hand-independence level opens on its page of three tabs: lesson, check and practice.
+        const make = exercise.group === "hands" ? createLevelPage : { run: createExercisePage, ear: createEarPage, routine: createRoutinePage }[exercise.kind];
         page = make({ i18n, win, storage, exercise, makeEngine });
         if (page) root.replaceChildren(page.element);
         else root.replaceChildren(el("section", { class: "panel", role: "alert" }, el("h2", {}, t("practice.notFound")), el("a", { class: "button", href: "#/practice" }, t("practice.back"))));

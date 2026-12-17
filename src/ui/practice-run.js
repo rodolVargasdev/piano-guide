@@ -28,9 +28,10 @@ const whiteBelow = (midi) => {
  * when the exercise cannot be generated. `makeEngine` and `storage` are injectable so the page runs against fakes under
  * node. `embedded` ({ options, onState }) is how the routine uses the page for one block: the page opens with those
  * options, in that key only (no rotation), without its own title bar, choices, key picker, fold or progress, and tells
- * `onState` the session state after every change.
+ * `onState` the session state after every change. `titleBar: false` leaves out only the title bar (a level page of hand
+ * independence has its own, above its tabs).
  */
-export function createExercisePage({ i18n, win, storage, exercise, makeEngine, seed = (Date.now() & 0xffff) + 1, embedded = null }) {
+export function createExercisePage({ i18n, win, storage, exercise, makeEngine, seed = (Date.now() & 0xffff) + 1, embedded = null, titleBar = true }) {
   const t = i18n.t;
   const doc = win.document ?? globalThis.document;
   let progress = readPracticeProgress(storage);
@@ -60,7 +61,7 @@ export function createExercisePage({ i18n, win, storage, exercise, makeEngine, s
   const card = el("section", { class: "learn-card practice-card" }, progressLine, instruction, sub, notice, flag, el("div", { class: "learn-feedback" }, chip, detail), actions);
   const keyboardMount = el("div", { class: "learn-keyboard-slot" });
   const langSelect = createLanguageSelect({ i18n });
-  const view = el("section", { class: `practice practice-run${embedded ? " practice-compact" : ""}`, "data-exercise": exercise.id }, ...(embedded ? [] : [top]), el("div", { class: "practice-setup" }, options, keys), summary, fold, card, keyboardMount, panel.element);
+  const view = el("section", { class: `practice practice-run${embedded ? " practice-compact" : ""}`, "data-exercise": exercise.id }, ...(embedded || !titleBar ? [] : [top]), el("div", { class: "practice-setup" }, options, keys), summary, fold, card, keyboardMount, panel.element);
   const keyboard = createLearnKeyboard({ mount: keyboardMount, i18n, bus, doc });
 
   // ---- keyboard ------------------------------------------------------------------------------------
