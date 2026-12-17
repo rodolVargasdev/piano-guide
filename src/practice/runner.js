@@ -28,32 +28,59 @@ export function mergeHands(right, left) {
 const midisOf = (step) => step.keys.map((k) => k.midi);
 
 /**
- * startRun(steps, { held }) -> run { steps, index, matcher, clean, wrong, done }. `steps` is [{ keys: [{ midi, pitch,
- * finger, hand }] }]; `held` are the keys already down when the run starts (they count only after being released).
- * An empty sequence is a run that is already done.
+ * startRun(steps, { held }) -> run { steps, index, matcher, down, clean, wrong, done }. `steps` is [{ keys: [{ midi, pitch,
+ * finger, hand }], hold? }]; `held` are the keys already down when the run starts (they count only after being released).
+ * `hold` (hand independence) lists the MIDI keys struck in an earlier step that must stay down while this step is played;
+ * `down` is the set of keys pressed since the run started and not released yet. An empty sequence is a run that is already done.
  */
 export function startRun(steps, { held = [] } = {}) {
-  return { steps, index: 0, matcher: steps.length ? startStep(midisOf(steps[0]), held) : null, clean: true, wrong: 0, done: steps.length === 0 };
+  return { steps, index: 0, matcher: steps.length ? startStep(midisOf(steps[0]), held) : null, down: new Set(), clean: true, wrong: 0, done: steps.length === 0 };
 }
 
+const holdOf = (step) => step?.hold ?? [];
+const withKey = (set, midi, add) => {
+  const next = new Set(set);
+  if (add) next.add(midi);
+  else next.delete(midi);
+  return next;
+};
+
+// The step is complete: move to the next one, or finish. The keys still down must be released before they count in the
+// next step; a key the next step sustains that is already up was let go too early, so it counts as one wrong key.
+function advance(run, m) {
+  const index = run.index + 1;
+  if (index >= run.steps.length) return { run: { ...run, matcher: m, index, done: true }, outcome: "correct", finished: true };
+  const missing = holdOf(run.steps[index]).filter((midi) => !run.down.has(midi));
+  const matcher = startStep(midisOf(run.steps[index]), [...new Set([...m.down, ...m.held, ...run.down])]);
+  const next = { ...run, index, matcher, clean: run.clean && missing.length === 0, wrong: run.wrong + missing.length };
+  return missing.length ? { run: next, outcome: "correct", finished: false, released: missing } : { run: next, outcome: "correct", finished: false };
+}
+
+const holdsDown = (run) => holdOf(run.steps[run.index]).every((midi) => run.down.has(midi));
+
 /**
- * runReduce(run, { type: "on" | "off", midi }) -> { run, outcome }.
- * Outcomes: "progress" (an expected key of a chord), "correct" (the step is complete: the next one is already
- * active, or the run is done), "wrong" and "octave" (an unexpected key: the step stays, the accumulation is cleared and
- * the run will be recorded as not clean), "ignored" (a release, a key held from before, an auto-repeat, or any event
- * after the run is done). `finished` is true on the event that completes the last step.
+ * runReduce(run, { type: "on" | "off", midi }) -> { run, outcome, finished, released? }.
+ * Outcomes: "progress" (an expected key of a chord, a sustained key pressed back, or the keys of the step are all in but
+ * a sustained key is up), "correct" (the step is complete: the next one is already active, or the run is done), "wrong"
+ * and "octave" (an unexpected key: the step stays, the accumulation is cleared and the run will be recorded as not
+ * clean), "released" (a key this step sustains was let go: the step stays and the run is not clean), "ignored" (a free
+ * release, a key held from before, an auto-repeat, or any event after the run is done). `finished` is true on the event
+ * that completes the last step; `released` lists the sustained keys already up when the next step began.
  */
 export function runReduce(run, event) {
   if (run.done) return { run, outcome: "ignored", finished: false };
-  const { m, outcome } = matchEvent(run.matcher, event);
-  if (outcome === "satisfied") {
-    const index = run.index + 1;
-    if (index >= run.steps.length) return { run: { ...run, matcher: m, index, done: true }, outcome: "correct", finished: true };
-    // The keys still down (this chord's own, any held key) must be released before they count in the next step.
-    return { run: { ...run, index, matcher: startStep(midisOf(run.steps[index]), [...m.down, ...m.held]) }, outcome: "correct", finished: false };
+  const holding = holdOf(run.steps[run.index]).includes(event.midi);
+  const wasDown = run.down.has(event.midi);
+  const tracked = { ...run, down: withKey(run.down, event.midi, event.type === "on") };
+  if (holding && event.type === "on") {
+    if (wasDown) return { run, outcome: "ignored", finished: false };
+    return tracked.matcher.satisfied && holdsDown(tracked) ? advance(tracked, tracked.matcher) : { run: tracked, outcome: "progress", finished: false };
   }
-  if (outcome === "wrong" || outcome === "octave") return { run: { ...run, matcher: m, clean: false, wrong: run.wrong + 1 }, outcome, finished: false };
-  return { run: { ...run, matcher: m }, outcome, finished: false };
+  const { m, outcome } = matchEvent(tracked.matcher, event);
+  if (holding && event.type === "off" && wasDown) return { run: { ...tracked, matcher: m, clean: false, wrong: run.wrong + 1 }, outcome: "released", finished: false };
+  if (outcome === "satisfied") return holdsDown(tracked) ? advance(tracked, m) : { run: { ...tracked, matcher: m }, outcome: "progress", finished: false };
+  if (outcome === "wrong" || outcome === "octave") return { run: { ...tracked, matcher: m, clean: false, wrong: run.wrong + 1 }, outcome, finished: false };
+  return { run: { ...tracked, matcher: m }, outcome, finished: false };
 }
 
 /** The instruction of a step as { key, params } for `renderInstruction`: one hand names it, two hands say both. */
