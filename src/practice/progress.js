@@ -16,7 +16,7 @@ const isDate = (v) => typeof v === "string" && DATE.test(v) && !Number.isNaN(Dat
 
 /** A fresh, empty progress value. */
 export function emptyPracticeProgress() {
-  return { v: 1, exercises: {}, routine: { lastDate: null, dayStreak: 0, lastWarmupKey: null, scaleLastPracticed: {} }, ear: {} };
+  return { v: 1, exercises: {}, routine: { lastDate: null, dayStreak: 0, lastWarmupKey: null, scaleLastPracticed: {} }, ear: {}, checks: {} };
 }
 
 function cleanEntry(e) {
@@ -39,6 +39,8 @@ function normalize(raw) {
   }
   // How many extra choices each ear drill has unlocked (a small count, never a pitch).
   if (isObj(raw.ear)) for (const [id, grown] of Object.entries(raw.ear)) if (ID.test(id) && Number.isInteger(grown) && grown >= 0 && grown <= 20) out.ear[id] = grown;
+  // The best number of first-try answers in the check of each hand-independence level (0 to 3).
+  if (isObj(raw.checks)) for (const [id, best] of Object.entries(raw.checks)) if (ID.test(id) && Number.isInteger(best) && best >= 0 && best <= 3) out.checks[id] = best;
   const r = raw.routine;
   if (isObj(r)) {
     if (isDate(r.lastDate)) out.routine.lastDate = r.lastDate;
@@ -103,6 +105,17 @@ export function earGrown(progress, exerciseId) {
 export function withEarGrown(progress, exerciseId, grown) {
   if (!ID.test(exerciseId ?? "") || !Number.isInteger(grown) || grown < 0 || grown > 20) return progress;
   return { ...progress, ear: { ...progress.ear, [exerciseId]: grown } };
+}
+
+/** The best check score of a level (first-try answers), or null when its check was never finished. */
+export function checkOf(progress, id) {
+  return progress.checks?.[id] ?? null;
+}
+
+/** A new progress with a finished check: the best score is kept. Unusable input returns the same progress. */
+export function withCheck(progress, id, correct) {
+  if (!ID.test(id ?? "") || !Number.isInteger(correct) || correct < 0 || correct > 3) return progress;
+  return { ...progress, checks: { ...progress.checks, [id]: Math.max(correct, progress.checks?.[id] ?? 0) } };
 }
 
 // ---- recording ---------------------------------------------------------------------------------------
