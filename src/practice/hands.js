@@ -129,6 +129,16 @@ function accompSteps(key, { style }) {
 
 const MAKERS = { "hands-hold": holdSteps, "hands-motion": motionSteps, "hands-rhythm": rhythmSteps, "hands-accomp": accompSteps };
 
+/**
+ * How long one step lasts in ticks when the level is written as music (PPQ 480): an eighth (240) for the levels that
+ * play eighths (rhythm, Alberti), a quarter (480) for the others.
+ */
+export function stepUnit(id, options = {}) {
+  if (id === "hands-rhythm") return 240;
+  if (id === "hands-accomp") return options.style === "chords" ? 480 : 240;
+  return 480;
+}
+
 /** The level with this id, or null. */
 export const handLevel = (id) => HAND_LEVELS.find((l) => l.id === id) ?? null;
 
