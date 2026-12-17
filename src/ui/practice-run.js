@@ -78,7 +78,9 @@ export function createExercisePage({ i18n, win, storage, exercise, makeEngine, s
   function paintKeyboard() {
     const all = state.steps.flatMap((s) => s.keys);
     const step = current();
-    const stepKeys = step ? step.keys.map((k) => ({ midi: k.midi, finger: k.finger, hand: k.hand })) : [];
+    // A key the step sustains (hand independence) stays shaded with its finger, so the learner sees what to keep down.
+    const heldKeys = (step?.hold ?? []).map((midi) => all.find((k) => k.midi === midi)).filter(Boolean);
+    const stepKeys = step ? [...heldKeys, ...step.keys].map((k) => ({ midi: k.midi, finger: k.finger, hand: k.hand })) : [];
     const { avail, h, portrait } = sizes();
     // The whole exercise on the keyboard, so it does not move between steps: with a white key margin if the keys can
     // stay 36 px or more, without it if that is what fits, else the whole span and the keyboard scrolls to the step.
@@ -88,7 +90,7 @@ export function createExercisePage({ i18n, win, storage, exercise, makeEngine, s
     let next = learnRegion({ phraseMidis, stepMidis, maxWhite, marginWhite: 1 });
     if (next.mode === "position") next = learnRegion({ phraseMidis, stepMidis, maxWhite, marginWhite: 0 });
     if (next.mode === "position") next = learnRegion({ phraseMidis, stepMidis, maxWhite: Infinity, marginWhite: 0 });
-    const sig = `${state.exerciseId}|${state.options.key}|${state.options.hand}|${state.options.octaves}|${state.options.quality}|${state.options.direction}`;
+    const sig = `${state.exerciseId}|${JSON.stringify(state.options)}`;
     if (sig !== contextSig) {
       contextSig = sig;
       anchor = null;
@@ -251,7 +253,7 @@ export function createExercisePage({ i18n, win, storage, exercise, makeEngine, s
           keyboard.flashCorrect(e.keys);
           feedback = { kind: "correct" };
           clearFeedbackSoon();
-        } else if (e.kind === "wrong" || e.kind === "octave") {
+        } else if (e.kind === "wrong" || e.kind === "octave" || e.kind === "released") {
           keyboard.flashWrong(e.midi);
           feedback = { kind: e.kind };
           keyboard.announce(announcement(e, { i18n }));

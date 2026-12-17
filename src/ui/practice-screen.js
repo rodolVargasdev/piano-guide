@@ -4,6 +4,18 @@
 import { renderInstruction } from "../learn/instructions.js";
 import { nextStage, stepInstruction } from "../practice/runner.js";
 
+// What the chip says under "Try again" for each kind of mistake.
+const WRONG_DETAIL = { wrong: "learn.useShaded", octave: "learn.octave", released: "practice.keepHolding" };
+
+// The line under the instruction: the chord of the step, the count to say aloud and the key to keep down (hand
+// independence), or the plain hint when the step has none of them.
+function stepLine(step, t) {
+  if (!step) return t("learn.hintKeys");
+  const count = step.count ? t("practice.count", { count: step.count.and ? t("practice.count.and", { beat: step.count.beat }) : String(step.count.beat) }) : "";
+  const parts = [step.label ? t("practice.chord", { symbol: step.label }) : "", count, step.hold?.length ? t("practice.holdLine") : ""].filter(Boolean);
+  return parts.length ? parts.join(" | ") : t("learn.hintKeys");
+}
+
 /**
  * screenModel(state, { i18n, feedback }) ->
  *   { phase, heading, sub, progress, tempo, chip, suggested, actions: [{ id, label, primary }] }.
@@ -24,11 +36,11 @@ export function screenModel(state, { i18n, feedback = null }) {
   }
   if (state.phase === "running") {
     const step = state.run.steps[state.run.index];
-    const chip = feedback?.kind === "correct" ? { kind: "correct", text: t("common.correct"), detail: "" } : feedback ? { kind: "wrong", text: t("common.tryAgain"), detail: t(feedback.kind === "octave" ? "learn.octave" : "learn.useShaded") } : null;
+    const chip = feedback?.kind === "correct" ? { kind: "correct", text: t("common.correct"), detail: "" } : feedback ? { kind: "wrong", text: t("common.tryAgain"), detail: t(WRONG_DETAIL[feedback.kind] ?? "learn.useShaded") } : null;
     return {
       ...base,
       heading: step ? renderInstruction(t, stepInstruction(step), lang) : "",
-      sub: step?.label ? t("practice.chord", { symbol: step.label }) : t("learn.hintKeys"),
+      sub: stepLine(step, t),
       progress: t("learn.step", { n: state.run.index + 1, total: state.run.steps.length }),
       chip,
       actions: [action("STOP", t("practice.stop"))],
@@ -61,7 +73,7 @@ export function announcement(effect, { i18n }) {
   const t = i18n.t;
   if (effect.kind === "nextKey") return t("practice.announce.nextKey", { key: t("key.major", { tonic: effect.key }) });
   if (effect.kind === "stage") return t("practice.announce.hand", { hand: t(`hand.${effect.hand}.lower`) });
-  if (effect.kind === "wrong" || effect.kind === "octave") return `${t("common.tryAgain")}. ${t(effect.kind === "octave" ? "learn.octave" : "learn.useShaded")}`;
+  if (effect.kind in WRONG_DETAIL) return `${t("common.tryAgain")}. ${t(WRONG_DETAIL[effect.kind])}`;
   if (effect.kind === "done") return effect.clean ? t("practice.done.clean") : "";
   return "";
 }
@@ -74,6 +86,12 @@ export function choiceModel(state, { i18n }) {
     octaves: (v) => t("practice.octaves", { count: v }),
     quality: (v) => t(`quality.${v}`),
     direction: (v) => t(`practice.direction.${v}`),
+    lead: (v) => t(`hand.${v}`),
+    eighths: (v) => t(`hand.${v}`),
+    figure: (v) => t(`practice.figure.${v}`),
+    motion: (v) => t(`practice.motion.${v}`),
+    range: (v) => t(`practice.range.${v}`),
+    style: (v) => t(`practice.style.${v}`),
   };
   return Object.entries(state.exercise.choices)
     .filter(([, values]) => values.length > 1)

@@ -7,9 +7,10 @@ import { PROGRESSIONS, progression } from "../theory/progressions.js";
 import { TONICS } from "../theory/keys.js";
 import { BPM_MAX, BPM_MIN } from "../core/practice.js";
 import { mergeHands } from "./runner.js";
+import { HAND_LEVELS, handSteps } from "./hands.js";
 
 /** The groups of the list, in the order they are shown: what each group trains is named by `practice.group.<id>`. */
-export const GROUPS = Object.freeze(["technique", "harmony", "ear", "routine"]);
+export const GROUPS = Object.freeze(["technique", "hands", "harmony", "ear", "routine"]);
 
 /** The five fields every doc card has, in the order they are read. The string key of a field is `ex.<id>.<field>`. */
 export const CARD_FIELDS = Object.freeze(["title", "goal", "why", "how", "good"]);
@@ -52,6 +53,22 @@ const progressionExercise = (id, name) => ({
   generate: ({ key, hand }) => {
     const p = progression(key, PROGRESSIONS[name]);
     return p ? { steps: chordSteps(p, hand), suggested: false, name: PROGRESSIONS[name].join("-") } : null;
+  },
+});
+
+// A hand-independence level: its choices come from the level, the first value of each is the default.
+const handsExercise = (level) => ({
+  id: level.id,
+  group: "hands",
+  kind: "run",
+  keyed: true,
+  level: level.level,
+  choices: level.choices,
+  defaults: Object.fromEntries(Object.entries(level.choices).map(([name, values]) => [name, values[0]])),
+  tempoSteps: SLOW_SPEEDS,
+  generate: (options) => {
+    const steps = handSteps(level.id, options);
+    return steps ? { steps, suggested: false } : null;
   },
 });
 
@@ -118,6 +135,7 @@ export const EXERCISES = Object.freeze([
       return { steps: byHand(hand, (h) => lineSteps(both.find((a) => a.hand === h).notes)), suggested: used.some((a) => a.suggested) };
     },
   },
+  ...HAND_LEVELS.map(handsExercise),
   progressionExercise("cadence-i-iv-v-i", "I-IV-V-I"),
   progressionExercise("progression-i-vi-iv-v", "I-vi-IV-V"),
   progressionExercise("progression-i-v-vi-iv", "I-V-vi-IV"),

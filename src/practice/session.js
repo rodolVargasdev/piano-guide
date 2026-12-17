@@ -98,7 +98,8 @@ function begin(s, held = []) {
  * reduceSession(state, action) -> { state, effects }. Actions: SET_OPTION { name, value }, SET_BPM { bpm },
  * SET_METRONOME { on }, SET_ROTATION { kind }, START { held }, STOP, AGAIN, FASTER, NEXT_KEY, NEXT_STAGE, LISTEN,
  * LISTEN_DONE, NOTE_ON { midi }, NOTE_OFF { midi }, LEAVE. Effects: metronome { on, bpm }, listen { plan },
- * stopListen, record { exerciseId, key, hand, bpm, clean }, announce { kind, ... }, releaseAll.
+ * stopListen, record { exerciseId, key, hand, bpm, clean }, announce { kind, ... }, releaseAll. Announce kinds of a press:
+ * progress, correct, wrong, octave, released (a key the step sustains was let go), done.
  */
 export function reduceSession(s, action) {
   switch (action.type) {
@@ -157,9 +158,11 @@ export function reduceSession(s, action) {
     case "NOTE_OFF": {
       if (s.phase !== "running") return { state: s, effects: [] };
       const stepBefore = s.run.steps[s.run.index];
-      const { run, outcome, finished } = runReduce(s.run, { type: action.type === "NOTE_ON" ? "on" : "off", midi: action.midi });
+      const { run, outcome, finished, released = [] } = runReduce(s.run, { type: action.type === "NOTE_ON" ? "on" : "off", midi: action.midi });
       if (outcome === "ignored") return { state: { ...s, run }, effects: [] };
-      if (!finished) return { state: { ...s, run }, effects: [{ type: "announce", kind: outcome, midi: action.midi, keys: stepBefore.keys.map((k) => k.midi) }] };
+      // A sustained key already up when the next step began (hand independence): said once, after the correct press.
+      const late = released.map((midi) => ({ type: "announce", kind: "released", midi, keys: run.steps[run.index].keys.map((k) => k.midi) }));
+      if (!finished) return { state: { ...s, run }, effects: [{ type: "announce", kind: outcome, midi: action.midi, keys: (outcome === "released" ? run.steps[run.index] : stepBefore).keys.map((k) => k.midi) }, ...late] };
       const result = { clean: run.clean, wrong: run.wrong, bpm: s.bpm, key: s.options.key, hand: s.options.hand };
       const next = { ...s, run, phase: "done", result, suggestion: nextTempo(s.exercise.tempoSteps, s.bpm, run.clean) };
       return {

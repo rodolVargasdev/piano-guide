@@ -3,6 +3,7 @@
 // into elements with text nodes only. The id in the address bar is only compared against the catalog and is never
 // shown. The page follows the language selector and keeps its place when the language changes.
 import { GROUPS, exerciseById, exercisesIn } from "../practice/catalog.js";
+import { HAND_LEVELS, UNLOCK, handLevel, levelOpen } from "../practice/hands.js";
 import { clearPracticeProgress, localIsoDate, readPracticeProgress, summaryOf } from "../practice/progress.js";
 import { el } from "./dom.js";
 import { cardModel, docArticle, summaryChips } from "./practice-doc.js";
@@ -30,7 +31,7 @@ export function listModel({ progress, i18n }) {
       id,
       title: t(`practice.group.${id}`),
       hint: t(`practice.groupHint.${id}`),
-      items: exercisesIn(id).map((e) => ({ id: e.id, href: `#/practice/${e.id}`, title: t(`ex.${e.id}.title`), goal: t(`ex.${e.id}.goal`), chips: summaryChips(summaryOf(progress, e.id), t) })),
+      items: exercisesIn(id).map((e) => ({ id: e.id, href: `#/practice/${e.id}`, title: t(`ex.${e.id}.title`), goal: t(`ex.${e.id}.goal`), chips: summaryChips(summaryOf(progress, e.id), t), locked: levelOpen(progress, e.id) ? "" : t("practice.locked") })),
     })),
   };
 }
@@ -67,6 +68,7 @@ function listScreen(model, reset, today) {
               { class: "card practice-item", "data-exercise": item.id },
               el("h4", { class: "practice-item-title" }, el("a", { href: item.href }, item.title)),
               el("p", { class: "meta" }, item.goal),
+              item.locked ? el("p", {}, el("span", { class: "chip-lock" }, item.locked)) : null,
               item.chips.length > 0 ? el("p", { class: "chips" }, item.chips.map((c) => el("span", { class: "chip" }, c))) : null,
             ),
           ),
@@ -74,6 +76,25 @@ function listScreen(model, reset, today) {
       ),
     ),
     reset,
+  );
+}
+
+// A hand-independence level that is not open yet: what opens it, and a link to the level before.
+function lockedScreen(exercise, i18n) {
+  const t = i18n.t;
+  const before = HAND_LEVELS[handLevel(exercise.id).level - 2];
+  return el(
+    "section",
+    { class: "practice practice-page practice-locked", "data-exercise": exercise.id },
+    el("div", { class: "practice-top" }, el("a", { class: "button button-secondary", href: "#/practice" }, t("practice.back")), el("h2", { class: "practice-title" }, t(`ex.${exercise.id}.title`))),
+    el(
+      "article",
+      { class: "panel" },
+      el("p", {}, el("span", { class: "chip-lock" }, t("practice.locked"))),
+      el("p", {}, t("practice.unlock", { runs: UNLOCK.runs, level: before.level, bpm: UNLOCK.tempo })),
+      el("a", { class: "button", href: `#/practice/${before.id}` }, t("practice.unlockGo", { level: before.level })),
+    ),
+    docArticle(cardModel({ exercise, i18n })),
   );
 }
 
@@ -105,6 +126,8 @@ export function practiceView({ i18n, win = window, storage = safeStorage(win), m
     function render() {
       if (route.songId && !exercise) {
         root.replaceChildren(el("section", { class: "panel", role: "alert" }, el("h2", {}, t("practice.notFound")), el("a", { class: "button", href: "#/practice" }, t("practice.back"))));
+      } else if (exercise && !levelOpen(readPracticeProgress(storage), exercise.id)) {
+        root.replaceChildren(lockedScreen(exercise, i18n));
       } else if (exercise?.kind === "run" || exercise?.kind === "ear" || exercise?.kind === "routine") {
         const make = { run: createExercisePage, ear: createEarPage, routine: createRoutinePage }[exercise.kind];
         page = make({ i18n, win, storage, exercise, makeEngine });

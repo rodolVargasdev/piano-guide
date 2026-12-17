@@ -5,11 +5,11 @@ import { TONICS, introOrder } from "../../src/theory/keys.js";
 
 const RUNS = EXERCISES.filter((e) => e.kind === "run");
 
-test("the ten exercises of the spec exist, each with a group, in the order of the list", () => {
-  assert.deepEqual(EXERCISES.map((e) => e.id), ["five-finger", "scale-major", "triads", "arpeggios", "cadence-i-iv-v-i", "progression-i-vi-iv-v", "progression-i-v-vi-iv", "ear-intervals", "ear-chords", "routine"]);
+test("the fourteen exercises of the spec exist, each with a group, in the order of the list", () => {
+  assert.deepEqual(EXERCISES.map((e) => e.id), ["five-finger", "scale-major", "triads", "arpeggios", "hands-hold", "hands-motion", "hands-rhythm", "hands-accomp", "cadence-i-iv-v-i", "progression-i-vi-iv-v", "progression-i-v-vi-iv", "ear-intervals", "ear-chords", "routine"]);
   for (const e of EXERCISES) assert.ok(GROUPS.includes(e.group), `${e.id} group ${e.group}`);
   assert.equal(new Set(EXERCISES.map((e) => e.id)).size, EXERCISES.length, "ids are unique");
-  assert.deepEqual(GROUPS, ["technique", "harmony", "ear", "routine"]);
+  assert.deepEqual(GROUPS, ["technique", "hands", "harmony", "ear", "routine"]);
   assert.deepEqual(exercisesIn("ear").map((e) => e.id), ["ear-intervals", "ear-chords"]);
 });
 

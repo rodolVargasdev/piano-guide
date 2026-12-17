@@ -289,3 +289,40 @@ test("the page text never uses innerHTML: the source is scanned (counter-proof f
     assert.equal(/innerHTML|insertAdjacentHTML|outerHTML/.test(readFileSync(new URL(`../../src/ui/${f}`, import.meta.url), "utf8")), false, f);
   }
 });
+
+test("hand independence: the held key stays shaded while the other hand moves; lifting it says Keep holding and the run is not clean", () => {
+  const v = open({ id: "hands-hold" });
+  assert.deepEqual(["lead", "figure"].map((c) => v.choice(c, c === "lead" ? "R" : "whole").attrs["aria-pressed"]), ["true", "true"]);
+  v.click("START");
+  v.down(48, 1);
+  v.down(60, 2);
+  v.up(60, 2);
+  assert.deepEqual(v.expected(), [48, 62], "the left C3 to keep down and the right D4 to play");
+  assert.equal(v.text("learn-sub"), "Keep the held key down.");
+  v.up(48, 1);
+  assert.equal(v.text("learn-chip"), "Try again");
+  assert.equal(v.text("learn-chip-detail"), "Keep holding the shaded key.");
+  v.down(48, 1);
+  for (const midi of [62, 64, 65]) {
+    v.down(midi, 2);
+    v.up(midi, 2);
+  }
+  assert.equal(v.phase(), "running");
+  v.handle.dispose();
+});
+
+test("hand independence: holding the left key as written gives a clean run, which is saved", () => {
+  const v = open({ id: "hands-hold" });
+  v.click("START");
+  // Strike C3 and hold it through each bar; lift it only where it is struck again.
+  const steps = [[48, 60], [62], [64], [65], [48, 67], [65], [64], [62], [48, 60]];
+  steps.forEach((keys) => {
+    if (keys.includes(48)) v.up(48, 1);
+    for (const midi of keys) v.down(midi, midi === 48 ? 1 : 2);
+    if (keys.includes(60) || keys.length === 1 || keys.includes(67)) for (const midi of keys.filter((m) => m !== 48)) v.up(midi, 2);
+  });
+  assert.equal(v.phase(), "done");
+  assert.equal(v.text("learn-instruction"), STRINGS["practice.done.clean"].en);
+  assert.equal(readPracticeProgress(v.storage).exercises["hands-hold"].C.cleanRuns, 1);
+  v.handle.dispose();
+});
