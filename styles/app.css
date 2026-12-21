@@ -2437,3 +2437,129 @@ body[data-route="session"] main {
 .coach-mistake {
   margin: 0.25rem 0 0;
 }
+
+/* ---- Exercise page layout: the instruction and the theory side by side, the notes and the keyboard below, the record
+   of the key and the card at the end. While a run is going the setup folds away and the theory shrinks to one line. */
+.practice-head {
+  display: grid;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+@media (min-width: 62rem) {
+  .practice-head {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.practice-run .learn-card {
+  position: relative;
+  padding: 1.1rem 1.25rem;
+  border-radius: 1rem;
+  border-color: #2f3647;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(245, 158, 11, 0.12) 0%, rgba(245, 158, 11, 0) 55%),
+    linear-gradient(180deg, #171c29 0%, #121620 100%);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.practice-run .learn-card[data-phase="running"] {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.practice-run .learn-instruction {
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+  letter-spacing: -0.01em;
+}
+
+.practice-run .learn-progress {
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.practice-foot {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.theory {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 1rem;
+  border: 1px solid #2f3647;
+  background: linear-gradient(180deg, #151a26 0%, #10141d 100%);
+}
+
+.theory-title {
+  cursor: pointer;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.theory-title::marker {
+  color: var(--accent);
+}
+
+.theory-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.theory-chip {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.08);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.theory-rule,
+.theory-hand {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.theory-hands {
+  display: grid;
+  gap: 0.25rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.theory-legend {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.practice-run[data-phase="running"] .theory > :not(summary) {
+  display: none;
+}
+
+.coach .theory {
+  margin-top: 0.75rem;
+}
+
+.coach[data-phase="ready"] .theory,
+.coach[data-phase="ended"] .theory {
+  display: none;
+}
+
+.practice-keys:not([open]) > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.9rem;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.08);
+  font-weight: 600;
+}

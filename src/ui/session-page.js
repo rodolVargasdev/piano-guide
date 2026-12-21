@@ -15,6 +15,8 @@ import { canLearn, loadCatalog } from "./catalog.js";
 import { el } from "./dom.js";
 import { createLearnKeyboard } from "./learn-keyboard.js";
 import { createNotationView } from "./notation-view.js";
+import { createTheoryPanel, theoryText } from "./theory-panel.js";
+import { handPosition, theoryOf } from "../practice/theory.js";
 import { createPracticeInputs } from "./practice-inputs.js";
 import { sentence, sessionModel } from "./session-screen.js";
 
@@ -120,7 +122,8 @@ export function createSessionPage({ i18n, win, storage, makeEngine, date, picked
   const stage = el("section", { class: "coach-stage" }, kicker, title, goal, rings, el("div", { class: "coach-feedback" }, chip, saidLine), mistakeLine, hint, meta, summary, actions);
   const keyboardMount = el("div", { class: "learn-keyboard-slot coach-keys" });
   const notation = createNotationView({ doc, i18n, storage });
-  const view = el("section", { class: "coach", "data-phase": state.phase }, el("div", { class: "coach-glow", "aria-hidden": "true" }), rail, stage, notation.element, notation.rain, keyboardMount, panel.element);
+  const theory = createTheoryPanel();
+  const view = el("section", { class: "coach", "data-phase": state.phase }, el("div", { class: "coach-glow", "aria-hidden": "true" }), rail, stage, theory.element, notation.element, notation.rain, keyboardMount, panel.element);
   const keyboard = createLearnKeyboard({ mount: keyboardMount, i18n, bus, doc });
 
   // ---- keyboard ------------------------------------------------------------------------------------
@@ -132,7 +135,10 @@ export function createSessionPage({ i18n, win, storage, makeEngine, date, picked
     const w = win.innerWidth ?? 1024;
     const avail = Math.max(280, Math.min((keyboardMount.clientWidth ?? 0) > 0 ? keyboardMount.clientWidth : w - 32, 1168));
     keyboard.fit({ width: avail, height: Math.max(170, Math.min(260, (win.innerHeight ?? 768) * 0.3)), portrait: (win.innerHeight ?? 768) > w });
-    if (!item || state.phase !== "playing" || item.kind === "ear") notation.set({ steps: [] });
+    if (!item || state.phase !== "playing" || item.kind === "ear") {
+      notation.set({ steps: [] });
+      theory.set(null);
+    }
     if (!item || state.phase !== "playing") {
       keyboard.setStepKeys([]);
       return;
@@ -166,6 +172,9 @@ export function createSessionPage({ i18n, win, storage, makeEngine, date, picked
       anchor = null;
     }
     keyboard.setStepKeys(stepKeys);
+    // At the first step of an item the fingers of the starting position sit on their keys.
+    keyboard.setPositionKeys((state.run?.index ?? 0) === 0 ? handPosition(item.steps).map((p) => ({ midi: p.midi, finger: p.finger, hand: p.hand })) : []);
+    theory.set(item.exercise ? theoryText(theoryOf(item.exercise, { key: item.key, ...item.options }, item.steps), handPosition(item.steps), { i18n }) : theoryText({ kind: "song", key: "C" }, handPosition(item.steps), { i18n }));
     // The computer keys cover eleven white keys: the map moves only when the keys to press fall outside it, so the
     // letters stay under the fingers for the whole item.
     const wanted = stepKeys.map((k) => k.midi);
