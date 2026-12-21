@@ -14,6 +14,7 @@ import { createSpeaker } from "../audio/speech.js";
 import { canLearn, loadCatalog } from "./catalog.js";
 import { el } from "./dom.js";
 import { createLearnKeyboard } from "./learn-keyboard.js";
+import { createNotationView } from "./notation-view.js";
 import { createPracticeInputs } from "./practice-inputs.js";
 import { sentence, sessionModel } from "./session-screen.js";
 
@@ -118,7 +119,8 @@ export function createSessionPage({ i18n, win, storage, makeEngine, date, picked
   const actions = el("div", { class: "coach-actions" });
   const stage = el("section", { class: "coach-stage" }, kicker, title, goal, rings, el("div", { class: "coach-feedback" }, chip, saidLine), mistakeLine, hint, meta, summary, actions);
   const keyboardMount = el("div", { class: "learn-keyboard-slot coach-keys" });
-  const view = el("section", { class: "coach", "data-phase": state.phase }, el("div", { class: "coach-glow", "aria-hidden": "true" }), rail, stage, keyboardMount, panel.element);
+  const notation = createNotationView({ doc, i18n, storage });
+  const view = el("section", { class: "coach", "data-phase": state.phase }, el("div", { class: "coach-glow", "aria-hidden": "true" }), rail, stage, notation.element, notation.rain, keyboardMount, panel.element);
   const keyboard = createLearnKeyboard({ mount: keyboardMount, i18n, bus, doc });
 
   // ---- keyboard ------------------------------------------------------------------------------------
@@ -130,6 +132,7 @@ export function createSessionPage({ i18n, win, storage, makeEngine, date, picked
     const w = win.innerWidth ?? 1024;
     const avail = Math.max(280, Math.min((keyboardMount.clientWidth ?? 0) > 0 ? keyboardMount.clientWidth : w - 32, 1168));
     keyboard.fit({ width: avail, height: Math.max(170, Math.min(260, (win.innerHeight ?? 768) * 0.3)), portrait: (win.innerHeight ?? 768) > w });
+    if (!item || state.phase !== "playing" || item.kind === "ear") notation.set({ steps: [] });
     if (!item || state.phase !== "playing") {
       keyboard.setStepKeys([]);
       return;
@@ -173,6 +176,10 @@ export function createSessionPage({ i18n, win, storage, makeEngine, date, picked
     }
     inputs.setKeyMap(map);
     keyboard.setLetters(new Map([...map].map(([code, m]) => [m, inputs.legend().get(code) ?? ""])));
+    // The staff and the falling notes of the item: the step being played, and the step where the last attempt failed.
+    const songKey = item.block === "song" ? picked?.song.key : null;
+    notation.setKeyboard({ region, keyW: keyboard.metrics().keyW, scroller: keyboard.element });
+    notation.set({ steps: item.steps, index: state.run?.index ?? 0, failedStep: state.mistake?.step ?? null, key: songKey ?? { tonic: item.key ?? "C", mode: "major" } });
   }
 
   // ---- screen --------------------------------------------------------------------------------------
@@ -330,6 +337,7 @@ export function createSessionPage({ i18n, win, storage, makeEngine, date, picked
       win.removeEventListener("resize", onResize);
       win.document?.body?.removeAttribute("data-route");
       bus.releaseAll();
+      notation.dispose();
       keyboard.dispose();
       inputs.dispose();
     },

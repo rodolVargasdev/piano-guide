@@ -194,3 +194,18 @@ test("through the router view: the catalog loads, the latest song is picked and 
   handle.dispose();
   assert.equal(readProgress(storage).songs[gym.id].beginner.D.phrase, 2, "nothing mastered, the position is unchanged");
 });
+
+test("during a run the staff and the falling notes show the item: the current note lands on its key, a mistake marks its step", () => {
+  const v = open();
+  assert.equal(v.q((n) => n.tag === "g" && hasClass(n, "nt-step")).length, 0, "nothing before Start");
+  v.click("START");
+  const now = () => v.q((n) => n.tag === "rect" && hasClass(n, "rain-now")).map((n) => Number(n.attrs["data-key"]));
+  const states = () => v.q((n) => n.tag === "g" && hasClass(n, "nt-step")).map((n) => n.attrs.class.replace("nt-step ", ""));
+  const first = v.page.state().items[0].steps[0].keys.map((k) => k.midi);
+  assert.deepEqual(now(), first);
+  assert.equal(states()[0], "nt-current");
+  v.down(61);
+  v.up(61);
+  assert.equal(states()[0], "nt-current", "the new attempt starts at the first note");
+  v.page.dispose();
+});

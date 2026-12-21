@@ -1296,7 +1296,8 @@ body[data-route="learn"] header .language-select {
   color: #bbf7d0;
 }
 
-.learn-chip[data-kind="wrong"] {
+.learn-chip[data-kind="wrong"],
+.learn-chip[data-kind="restart"] {
   border-color: #f87171;
   background: #7f1d1d;
   color: #fecaca;
@@ -2263,4 +2264,176 @@ body[data-route="session"] main {
     width: 2.25rem;
     height: 2.25rem;
   }
+}
+
+/* ---- The notes view: a basic grand staff and the falling notes over the keyboard ---------------------------------
+   Right hand amber and left hand blue, like the keys; played notes turn green and the step where the last attempt
+   failed turns red. The bars fall one row per step (never timed) and stop moving under reduced motion. */
+.notation {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.75rem 0.25rem;
+}
+
+.notation-choice {
+  justify-self: start;
+}
+
+.nt-staff {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: linear-gradient(180deg, #161b28 0%, #10141d 100%);
+  padding: 0.25rem 0.5rem;
+}
+
+.nt-svg {
+  display: block;
+  margin-inline: auto;
+  max-width: none;
+}
+
+.nt-line,
+.nt-ledger {
+  stroke: #5b6478;
+  stroke-width: 1;
+}
+
+.nt-brace {
+  stroke-width: 2;
+}
+
+.nt-svg .glyph-stroke {
+  fill: none;
+  stroke: #aeb6c8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nt-svg .glyph-fill {
+  fill: #aeb6c8;
+  fill-rule: nonzero;
+}
+
+.nt-head {
+  fill: #8b93a7;
+}
+
+.nt-current .nt-head.nt-R {
+  fill: #fbbf24;
+}
+
+.nt-current .nt-head.nt-L {
+  fill: #60a5fa;
+}
+
+.nt-current .nt-head {
+  stroke: #fff;
+  stroke-width: 1.2;
+}
+
+.nt-played .nt-head {
+  fill: #34d399;
+}
+
+.nt-failed .nt-head {
+  fill: #f87171;
+}
+
+.nt-band-current {
+  fill: rgba(245, 158, 11, 0.12);
+}
+
+.nt-band-failed {
+  fill: rgba(248, 113, 113, 0.16);
+}
+
+.rain-wrap {
+  display: flex;
+  overflow: hidden;
+  width: 100%;
+  margin-top: 0.25rem;
+  border-radius: 0.9rem 0.9rem 0 0;
+  background: linear-gradient(180deg, rgba(11, 13, 18, 0) 0%, rgba(245, 158, 11, 0.06) 100%);
+}
+
+.rain-svg {
+  display: block;
+  flex: none;
+  margin-inline: auto;
+  max-width: none;
+}
+
+.rain-floor {
+  stroke: var(--accent);
+  stroke-width: 2;
+  opacity: 0.7;
+}
+
+.rain-bar.rain-R {
+  fill: #f59e0b;
+}
+
+.rain-bar.rain-L {
+  fill: #3b82f6;
+}
+
+.rain-next {
+  opacity: 0.45;
+}
+
+.rain-next[data-row="1"] {
+  opacity: 0.7;
+}
+
+.rain-now {
+  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.7));
+}
+
+.rain-now.rain-L {
+  filter: drop-shadow(0 0 6px rgba(96, 165, 250, 0.7));
+}
+
+.rain-held {
+  fill-opacity: 0.55;
+  stroke: #fff;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.rain-fall .rain-bar {
+  animation: rain-drop 160ms ease-out;
+}
+
+@keyframes rain-drop {
+  from {
+    transform: translateY(-30px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.coach[data-phase="ready"] .notation,
+.coach[data-phase="ended"] .notation,
+.coach[data-phase="ready"] .rain-wrap,
+.coach[data-phase="ended"] .rain-wrap {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rain-fall .rain-bar {
+    animation: none;
+  }
+}
+
+/* The mistake that started the attempt over: one line under the chip, in the warning color. */
+.learn-chip[data-kind="restart"] + .learn-chip-detail,
+.coach-mistake {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.coach-mistake {
+  margin: 0.25rem 0 0;
 }
