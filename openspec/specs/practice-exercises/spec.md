@@ -52,7 +52,7 @@ Every exercise MUST have a bilingual doc card with: goal, why it matters, how to
 
 ### Requirement: Running an exercise
 
-An exercise run MUST show the notes to play as steps on the learn-keyboard with finger numbers and the same waiting and feedback rules as learn-mode (right key advances, wrong key shows "Try again", keys of the step accumulate in any order). A run is clean when it finishes without any wrong key. After a run the learner MUST be offered "Again" and "Next key". Stages for scales and arpeggios: right hand, left hand, then hands together (a hands-together step expects the keys of both hands). Timing is not graded; the metronome and tempo are for pacing. A step MAY name keys struck earlier that must stay down while it is played (a held key): letting one go during that step, or before it begins, makes the run not clean and says "Keep holding the shaded key", the step waits until the key is down again, and pressing it again is not a wrong key. A held key stays shaded with its finger.
+An exercise run MUST show the notes to play as steps on the learn-keyboard with finger numbers (right key advances, keys of the step accumulate in any order). A run is clean when it finishes without any mistake. A mistake (a wrong key, the right note in another octave, a held key let go) MUST end the attempt on that press: it is recorded as not clean, the next attempt starts at the first step with no button, and the screen says "From the top" with the step, the key played and the key expected. After a run the learner MUST be offered "Again" and "Next key". Stages for scales and arpeggios: right hand, left hand, then hands together (a hands-together step expects the keys of both hands). Timing is not graded; the metronome and tempo are for pacing. A step MAY name keys struck earlier that must stay down while it is played (a held key): letting one go during that step, or before it begins, is a mistake ("you let go of C; keep it down"), and pressing a held key again is not a wrong key. A held key stays shaded with its finger.
 
 #### Scenario: Play a C major scale with the fingering shown
 
@@ -60,11 +60,25 @@ An exercise run MUST show the notes to play as steps on the learn-keyboard with 
 - WHEN they press C, D, E in order with fingers 1, 2, 3 shown on the keys
 - THEN each press shows "Correct" and the next key is shaded with its finger number, ending after the high C
 
-#### Scenario: Wrong key makes the run unclean
+#### Scenario: A wrong key starts the attempt over at once
 
-- GIVEN a run in progress
-- WHEN the learner presses a wrong key
-- THEN "Try again" shows, the step stays, and the run will be recorded as not clean
+- GIVEN a run of the C major scale on step 4
+- WHEN the learner presses A instead of F
+- THEN the attempt is recorded as not clean, step 1 is current again, and the screen says "From the top" and "Note 4 of 8: you played A (La), it was F (Fa)."
+
+### Requirement: Notes view and theory
+
+An exercise page and the practice session MUST show the steps on a basic grand staff (key signature, accidentals only where the key does not give them; played steps, the current step and the step of the last mistake marked) and as bars falling onto their keys above the keyboard, a row per step and never timed; the learner chooses Staff, Falling notes or Both, kept in the browser. The exercise page MUST show, without unfolding anything, a theory panel generated from the exercise (its notes with degrees and the rule behind it) and the starting position of the hands, whose fingers sit on their keys before Start.
+
+#### Scenario: The scale on the staff and falling onto the keys
+
+- GIVEN the C major scale, right hand, on step 3
+- THEN C and D are green on the staff, E is current, and the bar of E sits on the E key with F to B falling above it
+
+#### Scenario: Theory of a major scale
+
+- GIVEN the G major scale
+- THEN the theory panel lists G 1 to F# 7, the pattern T T S T T T S and the key signature with one sharp, F#
 
 #### Scenario: Hands together
 
@@ -269,7 +283,7 @@ The group MUST hold four levels in which the hands do different things, generate
 
 ### Requirement: Practice session
 
-"Start practice" MUST open one continuous session (`#/session`) that walks the day's routine blocks and then the stages of the song being learned (the song with the latest saved Learn position, from that phrase; else the first song that can be learned, from its first phrase), without a button between items, until the learner finishes it or turns it off. Every instruction MUST be spoken with the browser speech synthesis in the selected language and shown on screen; where speech is not available, or the voice is turned off, the text alone guides. An item MUST be mastered after three clean runs in a row; a wrong key MUST NOT stop the session (the run starts over and the count goes back to zero); after five unclean runs in a row the session MUST offer a slower tempo and to hear the item. Ear items are answered by playing back and end after five answers. Finishing records the routine blocks that were mastered as done.
+"Start practice" MUST open one continuous session (`#/session`) that walks the day's routine blocks and then the stages of the song being learned (the song with the latest saved Learn position, from that phrase; else the first song that can be learned, from its first phrase), without a button between items, until the learner finishes it or turns it off. Every instruction MUST be spoken with the browser speech synthesis in the selected language and shown on screen; where speech is not available, or the voice is turned off, the text alone guides. An item MUST be mastered after three clean runs in a row; a mistake MUST NOT stop the session (on that press the run starts over and the count goes back to zero); after five unclean runs in a row the session MUST offer a slower tempo and to hear the item. Ear items are answered by playing back and end after five answers. Finishing records the routine blocks that were mastered as done.
 
 #### Scenario: Three clean runs move on by themselves
 
@@ -280,8 +294,8 @@ The group MUST hold four levels in which the hands do different things, generate
 #### Scenario: A mistake does not stop the session
 
 - GIVEN two clean runs in a row
-- WHEN the next run has a wrong key
-- THEN "Try again" shows, the run starts over at its first step and the count is zero
+- WHEN the learner presses a wrong key in the next run
+- THEN "Try again" shows on that press, the run starts over at its first step, the count is zero and a line names the key played and the key expected
 
 #### Scenario: The song continues where it was left
 
