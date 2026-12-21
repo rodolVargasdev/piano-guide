@@ -112,19 +112,19 @@ test("Start shows one step at a time with its finger; each right key says Correc
   assert.ok(v.engine.calls.some(([n, m]) => n === "startNote" && m === 60), "the learner's own press sounds");
 });
 
-test("a wrong key says Try again and Use the shaded key, the shaded key stays, and the run ends not clean and is recorded so", () => {
+test("a wrong key starts the attempt over at once: From the top, which key was played and which was expected, recorded as not clean", () => {
   const v = open();
   v.click("START");
   v.press(61);
-  assert.equal(v.text("learn-chip"), "Try again");
-  assert.equal(v.text("learn-chip-detail"), "Use the shaded key.");
+  assert.equal(v.phase(), "running", "no button to press: the new attempt already runs");
+  assert.equal(v.text("learn-chip"), "From the top");
+  assert.equal(v.text("learn-chip-detail"), "Note 1 of 8: you played C# (Do#), it was C (Do).");
   assert.deepEqual(v.expected(), [60]);
-  v.pressAll();
-  assert.equal(v.phase(), "done");
-  assert.equal(v.text("learn-instruction"), "Finished, with 1 wrong key. Try again for a clean run.");
-  assert.deepEqual(v.actions(), ["AGAIN", "NEXT_KEY", "LISTEN"], "no tempo step and no next hand after an unclean run");
   const entry = readPracticeProgress(v.storage).exercises["scale-major"].C;
   assert.deepEqual([entry.cleanStreak, entry.cleanRuns, entry.bestTempo], [0, 0, 0]);
+  v.pressAll();
+  assert.equal(v.phase(), "done");
+  assert.equal(v.text("learn-instruction"), "Clean run: no wrong key. Well done.");
 });
 
 test("a clean run ends with Correct, the next tempo to try, and Again, Faster, Next hand, Next key and Listen; the run is saved", () => {
@@ -145,10 +145,10 @@ test("Again restarts at step 1 in the same key and tempo; Faster starts at the s
   v.click("START");
   v.pressAll();
   v.click("AGAIN");
-  assert.equal(v.text("learn-progress"), "Step 1 of 8 | Tempo 50");
+  assert.equal(v.text("learn-progress"), "Step 1 of 8 | 1 clean run in a row | Tempo 50");
   v.pressAll();
   v.click("FASTER");
-  assert.equal(v.text("learn-progress"), "Step 1 of 8 | Tempo 60");
+  assert.equal(v.text("learn-progress"), "Step 1 of 8 | 2 clean runs in a row | Tempo 60");
 });
 
 test("Next key announces the next key in one line and shows its scale: G major with the F sharp", () => {
@@ -292,7 +292,7 @@ test("the page text never uses innerHTML: the source is scanned (counter-proof f
   }
 });
 
-test("hand independence: the held key stays shaded while the other hand moves; lifting it says Keep holding and the run is not clean", () => {
+test("hand independence: the held key stays shaded while the other hand moves; lifting it starts the attempt over and names the key", () => {
   const v = open({ id: "hands-hold" });
   v.toPractice();
   assert.deepEqual(["lead", "figure"].map((c) => v.choice(c, c === "lead" ? "R" : "whole").attrs["aria-pressed"]), ["true", "true"]);
@@ -303,13 +303,9 @@ test("hand independence: the held key stays shaded while the other hand moves; l
   assert.deepEqual(v.expected(), [48, 62], "the left C3 to keep down and the right D4 to play");
   assert.equal(v.text("learn-sub"), "Keep the held key down.");
   v.up(48, 1);
-  assert.equal(v.text("learn-chip"), "Try again");
-  assert.equal(v.text("learn-chip-detail"), "Keep holding the shaded key.");
-  v.down(48, 1);
-  for (const midi of [62, 64, 65]) {
-    v.down(midi, 2);
-    v.up(midi, 2);
-  }
+  assert.equal(v.text("learn-chip"), "From the top");
+  assert.equal(v.text("learn-chip-detail"), "Note 2 of 9: you let go of C (Do); keep it down.");
+  assert.deepEqual(v.expected(), [48, 60], "back at the first step");
   assert.equal(v.phase(), "running");
   v.handle.dispose();
 });

@@ -7,7 +7,7 @@
 import { BPM_MAX, BPM_MIN, clampBpm } from "../core/practice.js";
 import { introOrder, keyOrder } from "../theory/keys.js";
 import { exerciseById, generateExercise, keysToPractice, resolveOptions } from "./catalog.js";
-import { nextStage, nextTempo, runReduce, startRun } from "./runner.js";
+import { mistakeOf, nextStage, nextTempo, restartRun, runReduce, startRun } from "./runner.js";
 
 /** How "Next key" chooses the next key: the same key, or around the circle of fifths or of fourths, or at random. */
 export const ROTATIONS = Object.freeze(["circle", "fourths", "random", "same"]);
@@ -64,6 +64,9 @@ export function initSession({ exerciseId, options = {}, bpm, progress = null, se
     suggestion: null,
     rotation: rotationFor(ROTATIONS.includes(rotation) ? rotation : "circle", resolved.key, seed),
     progress,
+    streak: 0,
+    attempts: 0,
+    mistake: null,
   };
 }
 
@@ -84,13 +87,15 @@ function withOptions(s, next) {
     run: null,
     result: null,
     suggestion: null,
+    streak: 0,
+    mistake: null,
     rotation: keyChanged ? rotationFor(s.rotation.kind, resolved.key, s.rotation.seed) : s.rotation,
     bpm: keyChanged && bestTempoOf(s.progress, s.exerciseId, resolved.key) > 0 ? bestTempoOf(s.progress, s.exerciseId, resolved.key) : s.bpm,
   };
 }
 
 function begin(s, held = []) {
-  const next = { ...s, phase: "running", run: startRun(s.steps, { held }), result: null, suggestion: null };
+  const next = { ...s, phase: "running", run: startRun(s.steps, { held }), result: null, suggestion: null, mistake: null };
   return { state: next, effects: [{ type: "stopListen" }, metronomeEffect(next), { type: "announce", kind: "start" }] };
 }
 
@@ -99,7 +104,8 @@ function begin(s, held = []) {
  * SET_METRONOME { on }, SET_ROTATION { kind }, START { held }, STOP, AGAIN, FASTER, NEXT_KEY, NEXT_STAGE, LISTEN,
  * LISTEN_DONE, NOTE_ON { midi }, NOTE_OFF { midi }, LEAVE. Effects: metronome { on, bpm }, listen { plan },
  * stopListen, record { exerciseId, key, hand, bpm, clean }, announce { kind, ... }, releaseAll. Announce kinds of a press:
- * progress, correct, wrong, octave, released (a key the step sustains was let go), done.
+ * progress, correct, restart { reason: wrong | octave | released, midi, keys, step, total } (a mistake ended the attempt and
+ * the next one already runs from step 1), done. `streak` counts clean runs in a row on the page, `mistake` is the last one.
  */
 export function reduceSession(s, action) {
   switch (action.type) {
@@ -160,11 +166,21 @@ export function reduceSession(s, action) {
       const stepBefore = s.run.steps[s.run.index];
       const { run, outcome, finished, released = [] } = runReduce(s.run, { type: action.type === "NOTE_ON" ? "on" : "off", midi: action.midi });
       if (outcome === "ignored") return { state: { ...s, run }, effects: [] };
-      // A sustained key already up when the next step began (hand independence): said once, after the correct press.
-      const late = released.map((midi) => ({ type: "announce", kind: "released", midi, keys: run.steps[run.index].keys.map((k) => k.midi) }));
-      if (!finished) return { state: { ...s, run }, effects: [{ type: "announce", kind: outcome, midi: action.midi, keys: (outcome === "released" ? run.steps[run.index] : stepBefore).keys.map((k) => k.midi) }, ...late] };
+      // A mistake ends the attempt on that press: it is recorded as not clean and the next attempt starts at step 1.
+      const mistake = mistakeOf(run, { outcome, midi: action.midi, released });
+      if (mistake) {
+        const next = { ...s, run: restartRun(run), streak: 0, attempts: s.attempts + 1, mistake };
+        return {
+          state: next,
+          effects: [
+            { type: "record", exerciseId: s.exerciseId, key: s.options.key, hand: s.options.hand, bpm: s.bpm, clean: false },
+            { type: "announce", kind: "restart", ...mistake },
+          ],
+        };
+      }
+      if (!finished) return { state: { ...s, run }, effects: [{ type: "announce", kind: outcome, midi: action.midi, keys: stepBefore.keys.map((k) => k.midi) }] };
       const result = { clean: run.clean, wrong: run.wrong, bpm: s.bpm, key: s.options.key, hand: s.options.hand };
-      const next = { ...s, run, phase: "done", result, suggestion: nextTempo(s.exercise.tempoSteps, s.bpm, run.clean) };
+      const next = { ...s, run, phase: "done", result, mistake: null, streak: s.streak + 1, attempts: s.attempts + 1, suggestion: nextTempo(s.exercise.tempoSteps, s.bpm, run.clean) };
       return {
         state: next,
         effects: [

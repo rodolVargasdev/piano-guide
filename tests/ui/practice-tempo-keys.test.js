@@ -181,7 +181,6 @@ test("an unclean run resets the streak on the page and keeps the best tempo", ()
   v.btn("tempo", 88).click();
   v.click("START");
   v.press(61);
-  v.pressAll();
   const chips = v.chips();
   assert.ok(chips.includes("Clean streak 0") === false && chips.some((c) => c.startsWith("Best tempo 72")), chips.join("|"));
   const e = readPracticeProgress(storage).exercises["scale-major"].C;

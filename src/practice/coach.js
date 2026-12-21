@@ -12,7 +12,7 @@ import { deriveSteps } from "../learn/steps.js";
 import { generateExercise } from "./catalog.js";
 import { initEar, reduceEar } from "./ear.js";
 import { buildRoutine } from "./routine.js";
-import { runReduce, startRun } from "./runner.js";
+import { heldKeys, mistakeOf, runReduce, startRun } from "./runner.js";
 
 /** Clean runs in a row that master an item, unclean runs in a row before the session offers help, ear answers per item. */
 export const MASTER = 3;
@@ -64,7 +64,7 @@ const firstItemState = (s) => {
 
 /** A session over these items, not started yet: initCoach({ items, seed }) -> state (phase "ready"). */
 export function initCoach({ items, seed = 1 }) {
-  return { items, index: 0, phase: items.length ? "ready" : "ended", streak: 0, misses: 0, offer: false, seed, run: null, ear: null, answered: 0, results: items.map(() => "pending"), slower: {} };
+  return { items, index: 0, phase: items.length ? "ready" : "ended", mistake: null, streak: 0, misses: 0, offer: false, seed, run: null, ear: null, answered: 0, results: items.map(() => "pending"), slower: {} };
 }
 
 /** The tempo of the current item, lowered by "Slower" steps of 10 BPM (never under 30). */
@@ -86,13 +86,15 @@ function opening(s) {
 function advance(s, result) {
   const item = s.items[s.index];
   const results = s.results.map((r, i) => (i === s.index ? result : r));
-  const next = firstItemState({ ...s, index: s.index + 1, streak: 0, misses: 0, offer: false, results });
+  const next = firstItemState({ ...s, index: s.index + 1, streak: 0, misses: 0, offer: false, mistake: null, results });
   const record = item.kind === "run" && result === "mastered" ? [{ type: "mastered", item, bpm: itemBpm(s) }] : [];
   return { state: next, effects: [...record, { type: "speak", kind: result === "mastered" ? "mastered" : "skipped" }, ...opening(next)] };
 }
 
-// A run reached its last step: count it, and start the same item again or move on.
+// A run reached its last step, or a mistake ended it: count it, and start the same item again (the keys still down
+// count only after a release) or move on.
 function runEnded(s, run, effectsSoFar) {
+  const held = heldKeys(run);
   const item = s.items[s.index];
   const record = { type: "record", item, bpm: itemBpm(s), clean: run.clean };
   if (run.clean) {
@@ -101,12 +103,12 @@ function runEnded(s, run, effectsSoFar) {
       const r = advance({ ...s, streak }, "mastered");
       return { state: r.state, effects: [...effectsSoFar, record, ...r.effects] };
     }
-    return { state: { ...s, streak, misses: 0, run: startRun(item.steps) }, effects: [...effectsSoFar, record, { type: "speak", kind: "good", left: MASTER - streak }] };
+    return { state: { ...s, streak, misses: 0, mistake: null, run: startRun(item.steps, { held }) }, effects: [...effectsSoFar, record, { type: "speak", kind: "good", left: MASTER - streak }] };
   }
   const misses = s.misses + 1;
   const offer = misses >= HELP_AFTER;
   return {
-    state: { ...s, streak: 0, misses, offer, run: startRun(item.steps) },
+    state: { ...s, streak: 0, misses, offer, run: startRun(item.steps, { held }) },
     effects: [...effectsSoFar, record, { type: "speak", kind: offer && !s.offer ? "offer" : "again" }],
   };
 }
@@ -143,9 +145,12 @@ export function reduceCoach(s, action) {
       const stepBefore = s.run.steps[s.run.index];
       const { run, outcome, finished, released = [] } = runReduce(s.run, { type: action.type === "NOTE_ON" ? "on" : "off", midi: action.midi });
       if (outcome === "ignored") return { state: { ...s, run }, effects: [] };
-      const said = [{ type: "announce", kind: outcome, midi: action.midi, keys: stepBefore.keys.map((k) => k.midi) }, ...released.map((midi) => ({ type: "announce", kind: "released", midi }))];
+      // A mistake ends the attempt on that press: counted as an unclean run, and the run starts again at step 1.
+      const mistake = mistakeOf(run, { outcome, midi: action.midi, released });
+      if (mistake) return runEnded({ ...s, mistake }, { ...run, clean: false }, [{ type: "announce", kind: "restart", ...mistake }]);
+      const said = [{ type: "announce", kind: outcome, midi: action.midi, keys: stepBefore.keys.map((k) => k.midi) }];
       if (!finished) return { state: { ...s, run }, effects: said };
-      return runEnded(s, run, said);
+      return runEnded({ ...s, mistake: null }, run, said);
     }
     case "EAR_NEXT": {
       if (s.phase !== "playing" || item?.kind !== "ear") return { state: s, effects: [] };

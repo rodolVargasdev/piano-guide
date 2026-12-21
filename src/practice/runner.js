@@ -83,6 +83,30 @@ export function runReduce(run, event) {
   return { run: { ...tracked, matcher: m }, outcome, finished: false };
 }
 
+/**
+ * mistakeOf(run, { outcome, midi, released }) -> { reason, midi, keys, step, total } or null: the mistake that ends an
+ * attempt (a wrong key, the right note in another octave, a sustained key let go, now or when the next step began).
+ * `run` is the run runReduce returned; `keys` are the keys that were expected (the step, or the key to keep down) and
+ * `step` counts from 1. A practice attempt cannot be clean after one, so the pages start it again on that press.
+ */
+export function mistakeOf(run, { outcome, midi, released = [] }) {
+  const total = run.steps.length;
+  if (outcome === "wrong" || outcome === "octave") return { reason: outcome, midi, keys: midisOf(run.steps[run.index]), step: run.index + 1, total };
+  if (outcome === "released") return { reason: "released", midi, keys: [midi], step: run.index + 1, total };
+  if (released.length > 0) return { reason: "released", midi: released[0], keys: [released[0]], step: run.index + 1, total };
+  return null;
+}
+
+/** The keys still down in a run (pressed during it or held from before): a new attempt counts them only after a release. */
+export function heldKeys(run) {
+  return [...new Set([...run.down, ...(run.matcher?.held ?? [])])];
+}
+
+/** A new attempt of the same steps from step 1. */
+export function restartRun(run) {
+  return startRun(run.steps, { held: heldKeys(run) });
+}
+
 /** The instruction of a step as { key, params } for `renderInstruction`: one hand names it, two hands say both. */
 export function stepInstruction(step) {
   const hands = [...new Set(step.keys.map((k) => k.hand))];

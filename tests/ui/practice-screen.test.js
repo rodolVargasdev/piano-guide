@@ -34,13 +34,16 @@ test("listening: Listen. and only Stop; running: the step, its count and Stop", 
   assert.deepEqual(ids(m), ["STOP"]);
 });
 
-test("running with feedback: Correct, or Try again with the kind line, or the octave line", () => {
+test("running: Correct for a moment after a right key; after a mistake, From the top with the key played and the key expected", () => {
   const st = run(initSession({ exerciseId: "scale-major" }), { type: "START" });
-  const t = (feedback) => screenModel(st, { i18n: i18nIn("en"), feedback });
-  assert.deepEqual(t({ kind: "correct" }).chip, { kind: "correct", text: "Correct", detail: "" });
-  assert.deepEqual(t({ kind: "wrong" }).chip, { kind: "wrong", text: "Try again", detail: "Use the shaded key." });
-  assert.equal(t({ kind: "octave" }).chip.detail, "Right note, other octave.");
-  assert.equal(t(null).chip, null);
+  const t = (state, feedback = null, lang = "en") => screenModel(state, { i18n: i18nIn(lang), feedback });
+  assert.deepEqual(t(st, { kind: "correct" }).chip, { kind: "correct", text: "Correct", detail: "" });
+  assert.equal(t(st).chip, null);
+  let after = run(st, { type: "NOTE_ON", midi: 60 }, { type: "NOTE_OFF", midi: 60 }, { type: "NOTE_ON", midi: 65 });
+  assert.deepEqual(t(after).chip, { kind: "restart", text: "From the top", detail: "Note 2 of 8: you played F (Fa), it was D (Re)." });
+  assert.equal(t(after, null, "es").chip.detail, "Nota 2 de 8: tocó Fa (F), era Re (D).");
+  after = run(st, { type: "NOTE_ON", midi: 72 });
+  assert.equal(t(after).chip.detail, "Note 1 of 8: C (Do), but in another octave.");
 });
 
 test("a chord step shows the chord symbol under the instruction", () => {
@@ -69,28 +72,6 @@ test("done with every hand stage finished, at the top tempo: Again is the main a
   assert.deepEqual(m.actions.map((a) => [a.id, a.primary]), [["AGAIN", true], ["NEXT_KEY", false], ["LISTEN", false]]);
 });
 
-test("done with a wrong key: how many, Again as the main action, and no tempo step", () => {
-  let st = reduceSession(initSession({ exerciseId: "scale-major", bpm: 60 }), { type: "START" }).state;
-  st = reduceSession(st, { type: "NOTE_ON", midi: 21 }).state;
-  st = reduceSession(st, { type: "NOTE_OFF", midi: 21 }).state;
-  st = finishFrom(st);
-  const m = screenModel(st, { i18n: i18nIn("en") });
-  assert.equal(m.heading, "Finished, with 1 wrong key. Try again for a clean run.");
-  assert.equal(m.chip, null);
-  assert.equal(m.sub, "");
-  assert.equal(m.actions[0].primary, true);
-  assert.equal(ids(m).includes("FASTER"), false);
-  st = { ...st, result: { ...st.result, wrong: 3 } };
-  assert.equal(screenModel(st, { i18n: i18nIn("en") }).heading, "Finished, with 3 wrong keys. Try again for a clean run.");
-});
-
-function finishFrom(s) {
-  let st = s;
-  let guard = 0;
-  while (st.phase === "running" && guard++ < 100) for (const k of st.run.steps[st.run.index].keys) st = reduceSession(reduceSession(st, { type: "NOTE_ON", midi: k.midi }).state, { type: "NOTE_OFF", midi: k.midi }).state;
-  return st;
-}
-
 test("the same key rotation setting hides Next key: with Same key there is nothing next", () => {
   const m = screenModel(finish(initSession({ exerciseId: "scale-major", rotation: "same" })), { i18n: i18nIn("en") });
   assert.equal(ids(m).includes("NEXT_KEY"), false);
@@ -103,12 +84,11 @@ test("everything reads in Spanish", () => {
   assert.match(screenModel(initSession({ exerciseId: "scale-major" }), { i18n: i18nIn("es") }).heading, /^Tocar las notas de una escala mayor/);
 });
 
-test("announcements: the next key and the next hand in one line, Try again with its help, nothing for a plain press", () => {
+test("announcements: the next key and the next hand in one line, a restart with the key named, nothing for a plain press", () => {
   const i18n = i18nIn("en");
   assert.equal(announcement({ kind: "nextKey", key: "G" }, { i18n }), "Next key: G major");
   assert.equal(announcement({ kind: "stage", hand: "L" }, { i18n }), "Now: left hand");
-  assert.equal(announcement({ kind: "wrong", midi: 61 }, { i18n }), "Try again. Use the shaded key.");
-  assert.equal(announcement({ kind: "octave", midi: 72 }, { i18n }), "Try again. Right note, other octave.");
+  assert.equal(announcement({ kind: "restart", reason: "wrong", midi: 61, keys: [64], step: 3, total: 8, key: "C" }, { i18n }), "Note 3 of 8: you played C# (Do#), it was E (Mi). From the top.");
   assert.equal(announcement({ kind: "done", clean: true }, { i18n }), "Clean run: no wrong key. Well done.");
   assert.equal(announcement({ kind: "done", clean: false }, { i18n }), "");
   assert.equal(announcement({ kind: "progress" }, { i18n }), "");

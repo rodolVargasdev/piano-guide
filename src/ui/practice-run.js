@@ -254,10 +254,10 @@ export function createExercisePage({ i18n, win, storage, exercise, makeEngine, s
           keyboard.flashCorrect(e.keys);
           feedback = { kind: "correct" };
           clearFeedbackSoon();
-        } else if (e.kind === "wrong" || e.kind === "octave" || e.kind === "released") {
+        } else if (e.kind === "restart") {
           keyboard.flashWrong(e.midi);
-          feedback = { kind: e.kind };
-          keyboard.announce(announcement(e, { i18n }));
+          feedback = null;
+          keyboard.announce(announcement({ ...e, steps: state.steps, key: state.options.key }, { i18n }));
         } else if (e.kind === "start") {
           feedback = null;
           noticeText = "";

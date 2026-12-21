@@ -50,34 +50,38 @@ test("clean runs that never reached 50 BPM do not open the next level, and uncle
   assert.equal(levelOpen(p, "five-finger"), true, "an exercise outside the levels is never locked");
 });
 
-test("letting go of the held key during a run announces released and records the run as not clean", () => {
+test("letting go of the held key during a run ends the attempt: recorded as not clean, started again at step 1", () => {
   let s = initSession({ exerciseId: "hands-hold", options: { key: "C" } });
   s = reduceSession(s, { type: "START" }).state;
   for (const midi of [48, 60]) s = reduceSession(s, { type: "NOTE_ON", midi }).state;
   s = reduceSession(s, { type: "NOTE_OFF", midi: 60 }).state;
   const r = reduceSession(s, { type: "NOTE_OFF", midi: 48 });
-  assert.deepEqual(r.effects, [{ type: "announce", kind: "released", midi: 48, keys: [62] }]);
-  assert.equal(r.state.run.clean, false);
+  assert.deepEqual(r.effects, [
+    { type: "record", exerciseId: "hands-hold", key: "C", hand: undefined, bpm: s.bpm, clean: false },
+    { type: "announce", kind: "restart", reason: "released", midi: 48, keys: [48], step: 2, total: s.steps.length },
+  ]);
+  assert.equal(r.state.run.index, 0);
 });
 
-test("a held key already up when its step begins is announced as released after the correct press", () => {
+test("a held key already up when its step begins ends the attempt on the press that began the step", () => {
   let s = initSession({ exerciseId: "hands-hold", options: { key: "C" } });
   s = reduceSession(s, { type: "START" }).state;
   s = reduceSession(s, { type: "NOTE_ON", midi: 48 }).state;
   s = reduceSession(s, { type: "NOTE_OFF", midi: 48 }).state;
   const r = reduceSession(s, { type: "NOTE_ON", midi: 60 });
-  assert.deepEqual(r.effects.map((e) => e.kind), ["correct", "released"]);
-  assert.equal(r.effects[1].midi, 48);
+  assert.deepEqual(r.effects.at(-1), { type: "announce", kind: "restart", reason: "released", midi: 48, keys: [48], step: 2, total: s.steps.length });
+  assert.equal(r.state.run.index, 0);
 });
 
-test("the screen says to keep holding after a release, and names the held key while a hold step is current", () => {
+test("the screen names the held key that was let go, and says to keep it down while a hold step is current", () => {
   const i18n = i18nIn("en");
   let s = initSession({ exerciseId: "hands-hold", options: { key: "C" } });
   s = reduceSession(s, { type: "START" }).state;
   for (const midi of [48, 60]) s = reduceSession(s, { type: "NOTE_ON", midi }).state;
-  const m = screenModel(s, { i18n, feedback: { kind: "released" } });
-  assert.equal(m.chip.kind, "wrong");
-  assert.equal(m.chip.detail, "Keep holding the shaded key.");
+  const lifted = reduceSession(reduceSession(s, { type: "NOTE_OFF", midi: 60 }).state, { type: "NOTE_OFF", midi: 48 }).state;
+  const m = screenModel(lifted, { i18n });
+  assert.equal(m.chip.kind, "restart");
+  assert.equal(m.chip.detail, "Note 2 of 9: you let go of C (Do); keep it down.");
   assert.equal(screenModel(s, { i18n }).sub, "Keep the held key down.");
   assert.equal(screenModel(s, { i18n: i18nIn("es") }).sub, "Mantenga abajo la tecla sostenida.");
 });

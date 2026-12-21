@@ -113,9 +113,10 @@ export function createSessionPage({ i18n, win, storage, makeEngine, date, picked
   const hint = el("p", { class: "coach-hint" });
   const meta = el("p", { class: "coach-meta" });
   const chip = el("span", { class: "coach-chip", hidden: true });
+  const mistakeLine = el("p", { class: "coach-mistake", role: "status", hidden: true });
   const summary = el("ol", { class: "coach-summary" });
   const actions = el("div", { class: "coach-actions" });
-  const stage = el("section", { class: "coach-stage" }, kicker, title, goal, rings, el("div", { class: "coach-feedback" }, chip, saidLine), hint, meta, summary, actions);
+  const stage = el("section", { class: "coach-stage" }, kicker, title, goal, rings, el("div", { class: "coach-feedback" }, chip, saidLine), mistakeLine, hint, meta, summary, actions);
   const keyboardMount = el("div", { class: "learn-keyboard-slot coach-keys" });
   const view = el("section", { class: "coach", "data-phase": state.phase }, el("div", { class: "coach-glow", "aria-hidden": "true" }), rail, stage, keyboardMount, panel.element);
   const keyboard = createLearnKeyboard({ mount: keyboardMount, i18n, bus, doc });
@@ -195,6 +196,8 @@ export function createSessionPage({ i18n, win, storage, makeEngine, date, picked
     chip.hidden = !m.chip;
     chip.textContent = m.chip?.text ?? "";
     chip.setAttribute("data-kind", m.chip?.kind ?? "");
+    mistakeLine.textContent = m.mistake ?? "";
+    mistakeLine.hidden = !m.mistake;
     hint.textContent = m.hint ?? "";
     hint.setAttribute("data-hold", String(m.hold === true));
     meta.textContent = [m.step, m.tempo].filter(Boolean).join("  |  ");
@@ -242,7 +245,7 @@ export function createSessionPage({ i18n, win, storage, makeEngine, date, picked
         if (e.kind === "correct") {
           keyboard.flashCorrect(e.keys ?? []);
           feedback = { kind: "correct" };
-        } else if (e.kind === "wrong" || e.kind === "octave" || e.kind === "released" || e.kind === "reveal") {
+        } else if (e.kind === "restart" || e.kind === "wrong" || e.kind === "reveal") {
           if (e.midi !== undefined) keyboard.flashWrong(e.midi);
           feedback = { kind: "wrong" };
           flash("wrong", 450);

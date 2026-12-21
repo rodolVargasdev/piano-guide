@@ -4,6 +4,7 @@
 import { renderInstruction } from "../learn/instructions.js";
 import { stepInstruction } from "../practice/runner.js";
 import { MASTER, itemBpm } from "../practice/coach.js";
+import { mistakeText } from "./practice-screen.js";
 
 /** The name of an item: "Scale: Major scales in G major", "Gymnopedie No. 1, phrase 3, right hand, slowly". */
 export function itemTitle(item, t) {
@@ -108,6 +109,7 @@ export function sessionModel(state, { i18n, said = "", feedback = null, voice = 
     tempo: item.kind === "run" ? t("practice.tempoNow", { bpm: itemBpm(state) }) : "",
     offer: state.offer,
     chip,
+    mistake: item.kind === "run" && state.mistake ? mistakeText(state.mistake, { i18n, steps: item.steps, key: item.key ?? null }) : "",
     rail,
     actions: [
       { id: "LISTEN", label: t("common.listen"), primary: state.offer },

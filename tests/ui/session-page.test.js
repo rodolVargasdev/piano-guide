@@ -123,16 +123,18 @@ test("three clean runs fill the rings and the session moves on by itself to the 
   v.page.dispose();
 });
 
-test("a wrong key does not stop anything: Try again, the run starts over, the rings empty", () => {
+test("a wrong key does not stop anything: Try again on that press, the run starts over, the rings empty, the key named", () => {
   const v = open();
   v.click("START");
   v.playRun();
   v.down(61);
   v.up(61);
   assert.equal(v.text("coach-chip"), "Try again");
-  v.playRun();
-  assert.equal(v.win.spoken.at(-1), "Again, from the start.");
+  assert.equal(v.win.spoken.at(-1), "Again, from the start.", "said on the wrong press, without playing to the end");
+  assert.match(v.text("coach-mistake"), /^Note 1 of \d+: you played C# \(Do#\), it was /);
   assert.deepEqual(v.rings(), ["false", "false", "false"]);
+  v.playRun();
+  assert.equal(v.text("coach-mistake"), "", "a clean attempt clears the mistake line");
   assert.equal(v.page.state().phase, "playing");
   v.page.dispose();
 });

@@ -1,11 +1,23 @@
 // What the page of one exercise says and offers at each moment, as plain data (so it is testable without a DOM).
 // The rule is the one of Learn: one thing at a time, plain words, only the actions that make sense now. The view
 // turns this model into elements and never decides what to say.
-import { renderInstruction } from "../learn/instructions.js";
+import { noteLabel, renderInstruction } from "../learn/instructions.js";
 import { nextStage, stepInstruction } from "../practice/runner.js";
+import { spellMidi } from "./keyboard-labels.js";
 
-// What the chip says under "Try again" for each kind of mistake.
-const WRONG_DETAIL = { wrong: "learn.useShaded", octave: "learn.octave", released: "practice.keepHolding" };
+/**
+ * mistakeText(mistake, { i18n, steps, key }) -> "Note 3 of 8: you played F, it was E." The keys are named as the steps
+ * spell them, else in the major key of the exercise; a chord joins its notes with "+".
+ */
+export function mistakeText(mistake, { i18n, steps = [], key = null }) {
+  if (!mistake) return "";
+  const t = i18n.t;
+  const lang = i18n.lang();
+  const spelled = new Map(steps.flatMap((s) => s.keys.map((k) => [k.midi, k.pitch])));
+  const name = (midi) => noteLabel(t, spelled.get(midi) ?? spellMidi(midi, key ? { tonic: key, mode: "major" } : null), lang);
+  const params = { step: mistake.step, total: mistake.total, played: name(mistake.midi), expected: mistake.keys.map(name).join(" + ") };
+  return t(`practice.mistake.${mistake.reason}`, params);
+}
 
 // The line under the instruction: the chord of the step, the count to say aloud and the key to keep down (hand
 // independence), or the plain hint when the step has none of them.
@@ -19,7 +31,8 @@ function stepLine(step, t) {
 /**
  * screenModel(state, { i18n, feedback }) ->
  *   { phase, heading, sub, progress, tempo, chip, suggested, actions: [{ id, label, primary }] }.
- * `feedback` is the transient { kind: "correct" | "wrong" | "octave" } the view holds for a moment. Action ids are
+ * `feedback` is the transient { kind: "correct" } the view holds for a moment; `state.mistake` (the mistake that started
+ * the attempt over) shows as the chip "From the top" with the key played and the key expected. Action ids are
  * session actions: START, STOP, LISTEN, AGAIN, FASTER, NEXT_KEY, NEXT_STAGE.
  */
 export function screenModel(state, { i18n, feedback = null }) {
@@ -36,12 +49,14 @@ export function screenModel(state, { i18n, feedback = null }) {
   }
   if (state.phase === "running") {
     const step = state.run.steps[state.run.index];
-    const chip = feedback?.kind === "correct" ? { kind: "correct", text: t("common.correct"), detail: "" } : feedback ? { kind: "wrong", text: t("common.tryAgain"), detail: t(WRONG_DETAIL[feedback.kind] ?? "learn.useShaded") } : null;
+    // A mistake already started the attempt over: the chip says so and names the key, until the attempt ends.
+    const restart = state.mistake ? { kind: "restart", text: t("practice.restart"), detail: mistakeText(state.mistake, { i18n, steps: state.steps, key: state.options.key }) } : null;
+    const chip = feedback?.kind === "correct" ? { kind: "correct", text: t("common.correct"), detail: "" } : restart;
     return {
       ...base,
       heading: step ? renderInstruction(t, stepInstruction(step), lang) : "",
       sub: stepLine(step, t),
-      progress: t("learn.step", { n: state.run.index + 1, total: state.run.steps.length }),
+      progress: [t("learn.step", { n: state.run.index + 1, total: state.run.steps.length }), state.streak > 0 ? t("practice.streak", { count: state.streak }) : ""].filter(Boolean).join(" | "),
       chip,
       actions: [action("STOP", t("practice.stop"))],
     };
@@ -73,7 +88,7 @@ export function announcement(effect, { i18n }) {
   const t = i18n.t;
   if (effect.kind === "nextKey") return t("practice.announce.nextKey", { key: t("key.major", { tonic: effect.key }) });
   if (effect.kind === "stage") return t("practice.announce.hand", { hand: t(`hand.${effect.hand}.lower`) });
-  if (effect.kind in WRONG_DETAIL) return `${t("common.tryAgain")}. ${t(WRONG_DETAIL[effect.kind])}`;
+  if (effect.kind === "restart") return `${mistakeText(effect, { i18n, steps: effect.steps, key: effect.key })} ${t("practice.restart")}.`;
   if (effect.kind === "done") return effect.clean ? t("practice.done.clean") : "";
   return "";
 }
