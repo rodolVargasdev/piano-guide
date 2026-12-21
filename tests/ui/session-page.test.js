@@ -209,3 +209,14 @@ test("during a run the staff and the falling notes show the item: the current no
   assert.equal(states()[0], "nt-current", "the new attempt starts at the first note");
   v.page.dispose();
 });
+
+test("the session shows the theory of the item and where the hands go; a song phrase shows only the hands", () => {
+  const v = open({ lang: "es" });
+  v.click("START");
+  const item = v.page.state().items[0];
+  const title = v.text("theory-title");
+  if (item.block === "song") assert.equal(title, "Dónde van las manos");
+  else assert.match(title, /^Teoría: /);
+  assert.match(v.text("theory-hand"), /^Mano (derecha|izquierda): /);
+  v.page.dispose();
+});

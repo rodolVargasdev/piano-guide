@@ -4,10 +4,10 @@
 import { glyph, node } from "../score/draw.js";
 import { staffWindow } from "../practice/notation.js";
 
-export const UNIT = 11; // pixels per staff space
-const TREBLE_TOP = 4; // staff spaces from the top of the drawing to the top line of the treble staff
-const BASS_TOP = TREBLE_TOP + 4 + 6; // room between the staves for middle C and its ledger line
-const HEIGHT = BASS_TOP + 4 + 4;
+export const UNIT = 10; // pixels per staff space
+const TREBLE_TOP = 3.5; // staff spaces from the top of the drawing to the top line of the treble staff
+const BASS_TOP = TREBLE_TOP + 4 + 5; // room between the staves for middle C and its ledger line
+const HEIGHT = BASS_TOP + 4 + 3.5;
 const STEP_W = 3.6; // staff spaces between two steps
 const SIG_W = 1.1;
 
@@ -29,7 +29,7 @@ export function drawStaff(model, { index = 0 } = {}) {
   const nodes = [];
   // the bands of the current step go first, so the staff lines and the heads are drawn over them
   model.steps.slice(from, to).forEach((s, i) => {
-    if (s.state === "current" || s.state === "failed") nodes.push(node("rect", { class: `nt-band nt-band-${s.state}`, x: x0 + (i * STEP_W - 1.6) * u, y: (TREBLE_TOP - 2.5) * u, width: 3.2 * u, height: (BASS_TOP - TREBLE_TOP + 7) * u, rx: u * 0.8 }));
+    if (s.state === "current" || s.state === "failed") nodes.push(node("rect", { class: `nt-band nt-band-${s.state}`, x: x0 + (i * STEP_W - 1.6) * u, y: (TREBLE_TOP - 2.2) * u, width: 3.2 * u, height: (BASS_TOP - TREBLE_TOP + 6.4) * u, rx: u * 0.8 }));
   });
   for (const clef of ["treble", "bass"]) for (let l = 0; l < 5; l += 1) nodes.push(node("line", { class: "nt-line", x1: 0.5 * u, x2: width - 0.5 * u, y1: (top[clef] + l) * u, y2: (top[clef] + l) * u }));
   nodes.push(node("line", { class: "nt-line nt-brace", x1: 0.5 * u, x2: 0.5 * u, y1: TREBLE_TOP * u, y2: (BASS_TOP + 4) * u }));

@@ -15,6 +15,8 @@ import { el } from "./dom.js";
 import { createLanguageSelect } from "./language-select.js";
 import { createLearnKeyboard } from "./learn-keyboard.js";
 import { createNotationView } from "./notation-view.js";
+import { createTheoryPanel, theoryText } from "./theory-panel.js";
+import { handPosition, theoryOf } from "../practice/theory.js";
 import { createPracticeInputs } from "./practice-inputs.js";
 
 const WHITE = new Set([0, 2, 4, 5, 7, 9, 11]);
@@ -45,9 +47,9 @@ export function createExercisePage({ i18n, win, storage, exercise, makeEngine, s
   // ---- elements ------------------------------------------------------------------------------------
   const top = el("div", { class: "learn-top practice-top" });
   const options = el("div", { class: "practice-options" });
-  // The key picker and the order of the next keys fold away on a narrow screen, so Start stays near the top.
+  // The key picker and the order of the next keys start folded (its summary names the key), so the instruction,
+  // the notes and the keyboard fit on the first screen.
   const keys = el("details", { class: "practice-keys" });
-  if ((win.innerWidth ?? 1024) >= 900) keys.setAttribute("open", "");
   const summary = el("section", { class: "practice-summary" });
   const circle = createCircleOfFifths({ i18n, onPick: (tonic) => dispatch({ type: "SET_OPTION", name: "key", value: tonic }) });
   const fold = el("details", { class: "practice-fold" });
@@ -62,8 +64,9 @@ export function createExercisePage({ i18n, win, storage, exercise, makeEngine, s
   const card = el("section", { class: "learn-card practice-card" }, progressLine, instruction, sub, notice, flag, el("div", { class: "learn-feedback" }, chip, detail), actions);
   const keyboardMount = el("div", { class: "learn-keyboard-slot" });
   const notation = createNotationView({ doc, i18n, storage });
+  const theory = createTheoryPanel();
   const langSelect = createLanguageSelect({ i18n });
-  const view = el("section", { class: `practice practice-run${embedded ? " practice-compact" : ""}`, "data-exercise": exercise.id }, ...(embedded || !titleBar ? [] : [top]), el("div", { class: "practice-setup" }, options, keys), summary, fold, card, notation.element, notation.rain, keyboardMount, panel.element);
+  const view = el("section", { class: `practice practice-run${embedded ? " practice-compact" : ""}`, "data-exercise": exercise.id }, ...(embedded || !titleBar ? [] : [top]), el("div", { class: "practice-setup" }, options, keys), el("div", { class: "practice-head" }, card, theory.element), notation.element, notation.rain, keyboardMount, el("div", { class: "practice-foot" }, summary, fold), panel.element);
   const keyboard = createLearnKeyboard({ mount: keyboardMount, i18n, bus, doc });
 
   // ---- keyboard ------------------------------------------------------------------------------------
@@ -107,7 +110,8 @@ export function createExercisePage({ i18n, win, storage, exercise, makeEngine, s
       keyboard.setRegion(region);
     }
     keyboard.setStepKeys(stepKeys);
-    keyboard.setPositionKeys([]);
+    // Before the run, every finger of the starting position sits on its key, so the learner places both hands first.
+    keyboard.setPositionKeys(state.phase === "ready" ? handPosition(state.steps).map((p) => ({ midi: p.midi, finger: p.finger, hand: p.hand })) : []);
     notation.setKeyboard({ region, keyW: keyboard.metrics().keyW, scroller: keyboard.element });
     // The computer keys cover eleven white keys: the map moves only when the keys to press fall outside it.
     const wanted = stepKeys.map((k) => k.midi);
@@ -202,6 +206,7 @@ export function createExercisePage({ i18n, win, storage, exercise, makeEngine, s
   function refresh() {
     paintOptions();
     paintCard();
+    theory.set(theoryText(theoryOf(exercise.id, state.options, state.steps), handPosition(state.steps), { i18n }));
     paintNotation();
     paintSummary();
     paintKeyboard();

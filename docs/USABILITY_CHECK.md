@@ -48,7 +48,7 @@ Record, besides the fields below: which blocks were done and which were skipped;
 - Time to finish (or "not finished" at the limit).
 - Number of hesitations longer than 10 seconds.
 - Number of questions asked.
-- Number of wrong keys (the app shows "Try again").
+- Number of wrong keys (the app shows "From the top" in an exercise, "Try again" in Learn).
 - Anything the participant said aloud that shows confusion, in their own words.
 
 ## Pass thresholds

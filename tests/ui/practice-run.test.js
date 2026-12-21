@@ -386,3 +386,25 @@ test("Staff, Falling notes or Both: the choice hides the other view and is kept 
   assert.equal(pressed.attrs["aria-pressed"], "true");
   assert.equal(all(again.root, (n) => hasClass(n, "nt-staff"))[0].hidden, false);
 });
+
+// ---- theory and hand position -----------------------------------------------------------------------------------------
+test("the theory of the exercise is on the page, open: the scale's notes with degrees, its pattern and its key signature", () => {
+  const v = open({ lang: "es" });
+  const panel = all(v.root, (n) => n.tag === "details" && hasClass(n, "theory"))[0];
+  assert.ok(panel && panel.attrs.open !== undefined, "open without a click");
+  assert.equal(v.text("theory-title"), "Teoría: Escala mayor de Do (C): siete notas, grados del 1 al 7.");
+  const chips = all(v.root, (n) => hasClass(n, "theory-chip")).map((n) => textOfNode(n));
+  assert.deepEqual(chips.slice(0, 3), ["1 Do (C)", "2 Re (D)", "3 Mi (E)"]);
+  const rules = all(v.root, (n) => hasClass(n, "theory-rule")).map((n) => textOfNode(n));
+  assert.equal(rules[0], "Distancias entre las notas: T T S T T T S (T tono, S semitono). Toda escala mayor sigue este patrón.");
+  assert.equal(rules[1], "Armadura: sin sostenidos ni bemoles.");
+  assert.equal(v.text("theory-hand"), "Mano derecha: 1 en Do (C), 2 en Re (D), 3 en Mi (E).");
+});
+
+test("before Start the fingers of the starting position sit on their keys; once the run starts only the step is marked", () => {
+  const v = open();
+  const marked = () => all(v.root, (n) => n.tag === "rect" && hasClass(n, "lk-position")).map((n) => Number(n.attrs["data-midi"]));
+  assert.deepEqual(marked(), [60, 62, 64]);
+  v.click("START");
+  assert.deepEqual(marked(), []);
+});
