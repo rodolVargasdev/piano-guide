@@ -22,7 +22,7 @@ Branch: feature-branch-chain `feat/practice-feedback-pr1-restart` and following,
 | T2 | S3, S4, S7 | Notation strip (pure model + SVG staff + falling notes over the learn keyboard) in the exercise page and the session; view choice saved | inline | done | see L5 |
 | T3 | S5, S7, S8 | Theory panel model from the steps and the key, plus the starting hand position on the keyboard; shown in the exercise page and the session | inline | done | see L7 |
 | T4 | S6, S7 | Exercise page layout and styles refresh; browser check | inline | done | see L7 |
-| T5 | all | README, openspec spec, Docker gate, PR chain | inline | pending | |
+| T5 | all | README, openspec spec, Docker gate, PR chain | inline | done | #135, #136, #137 |
 
 Route evidence: one person writes, the units depend on each other (T2 and T3 mount in the page T4 reshapes), so no writer trigger fires.
 
@@ -35,3 +35,4 @@ Route evidence: one person writes, the units depend on each other (T2 and T3 mou
 - L5 (2026-12-17, T2): `src/practice/notation.js` (model, RED first), `src/ui/notation-draw.js` (nodes), `src/ui/notation-view.js` (Staff / Falling notes / Both, saved under `piano-guide:notation:v1`), mounted in the exercise page and the session. Browser (1280x900): the rain SVG has the keyboard width (880 px) and the same left edge; played notes green, current amber, the failed step red until the new attempt reaches it (found in the browser and fixed with a test). Suite 1860/1860.
 - L6 (2026-12-20, user): "sigue con la teoría musical y el rediseño del piano, tal vez sería ulti ver como deberían ubicarse las manos". Added S8 (hand position) to T3.
 - L7 (2026-12-20, T3 and T4): `src/practice/theory.js` (RED first: 6 tests) and `src/ui/theory-panel.js`; the exercise page and the session show the theory panel and, before the first key, the fingers of the starting position on their keys (`handPosition`: per hand, the fingers in playing order until one comes back). Layout: instruction and theory side by side on wide screens, notes view and keyboard below, the key picker folded by default, record and card at the end. Browser at 1280x900 and 375x812 (no sideways overflow). Suite 1866/1866.
+- L8 (2026-12-20, T5): draft PRs #135 (base main), #136 (base #135), #137 (base #136). Docker gate from a clean clone of `feat/practice-feedback-pr3-theory`: build OK, the container answers 200 on `/` and on the three new modules. Merging publishes on GitHub Pages: waits for the user's approval.
